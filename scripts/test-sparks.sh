@@ -58,6 +58,9 @@ INSERT INTO public.notes(id,workspace_id,title) VALUES
 ('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','A'),
 ('10000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','B'),
 ('10000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003','Foreign');
+UPDATE public.notes SET content=jsonb_build_object('type','doc','content',jsonb_build_array(
+ jsonb_build_object('type','paragraph','content',jsonb_build_array(jsonb_build_object('type','text','text',repeat('x',50))))))
+ WHERE title IN ('A','B');
 INSERT INTO public.atlas_note_links(owner_id,a,b,wa,wb) VALUES
 ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000002');
 INSERT INTO public.study_sparks(workspace_id,state) VALUES

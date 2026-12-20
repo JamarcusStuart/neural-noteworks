@@ -46,6 +46,11 @@ assert.equal(simultaneous.reduce((n,r)=>n+r.awarded,0),1)
 a=await game(alice)
 const funds=a.bank
 const purchase={kind:'buy',id:ids.a,level:3}
+assert.equal(b.total,0)
+assert.equal((await game(bob,{kind:'open',id:ids.foreign})).awarded,0)
+assert.equal((await game(alice,purchase)).message,'Fire requires 15 notes.')
+for(let i=0;i<13;i++)await request('/api/workspaces/'+ids.wa+'/notes',{title:'Extra '+i},alice,201)
+assert.equal((await game(alice)).total,56)
 const purchases=await Promise.all([game(alice,purchase),game(alice,purchase)])
 assert.equal(purchases.filter(r=>r.message==='Fire note unlocked!').length,1)
 a=await game(alice)
@@ -55,6 +60,15 @@ assert(a.bank>=funds-48000&&a.bank<funds-48000+10000)
 assert.equal((await game(alice,{kind:'open',id:ids.foreign})).awarded,0)
 assert.equal((await game(alice,{kind:'buy',id:ids.foreign,level:1})).message,'Note unavailable. Refresh the game.')
 assert.equal((await game(bob)).items[0].level,0)
+for(const size of [0,100]){
+ const content={type:'doc',content:[size?{type:'paragraph',content:[{type:'text',text:'x'.repeat(size)}]}:{type:'paragraph'}]}
+ const response=await fetch('http://127.0.0.1:3000/api/workspaces/'+ids.wa+'/notes/'+ids.a,{
+   method:'PATCH',headers:{cookie:alice,origin,'Content-Type':'application/json'},body:JSON.stringify({content})})
+ assert.equal(response.status,200)
+ const item=(await game(alice)).items.find(x=>x.id===ids.a)
+ assert.equal(item.rate,size?501:0)
+ assert.equal(item.level,3)
+}
 await request('/api/workspaces/'+ids.wa+'/sparks',sync,alice,409)
 // Check RLS using the real session authentication function, independently of route filters.
 const pool=new Pool({connectionString:process.env.DATABASE_URL})

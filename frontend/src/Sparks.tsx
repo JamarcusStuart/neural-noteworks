@@ -9,8 +9,8 @@ type Space={id:string;name:string}
 type Note={id:string;name:string;color:string;hub:string}
 type Dot=Note&{x?:number;y?:number;fx?:number;fy?:number}
 type Edge={source:string|{id:string};target:string|{id:string}}
-type Row={id:string;level:number;rate:number;ready:number;bonus:number}
-type Tier={name:string;cost:number;gain:number;color:string;effect:string}
+type Row={chars:number;photos:number;base:number;id:string;level:number;rate:number;ready:number;bonus:number}
+type Tier={minimum:number;name:string;cost:number;gain:number;color:string;effect:string}
 type Topology={notes:Note[];spaces:Space[];links:{source:string;target:string}[]}
 type Snapshot=Topology&{earned:number;bank:number;at:number;total:number;items:Row[];tiers:Tier[];message:string}
 type Props={initial:string;reduced:boolean;open:(space:Space,id:string)=>void;back:()=>void;request:<T>(path:string,init?:RequestInit)=>Promise<T>}
@@ -124,6 +124,7 @@ export default function Sparks(p:Props){
     if(focus&&n)graph.current?.centerAt(n.x,n.y,paused?0:240)
   }
   const nextTier=chosen&&snapshot?.tiers[chosen.level+1]
+  const count=snapshot?.notes.length??0
   const seconds=nextTier&&snapshot?.total?Math.ceil(Math.max(0,nextTier.cost-bank)/snapshot.total):0
   const light=document.documentElement.dataset.theme==='light'
   const rFor=(level:number)=>level===0?8:Math.min(17,10+level*.5)
@@ -177,7 +178,7 @@ export default function Sparks(p:Props){
             if(row){
               c.fillStyle=light?'#174a4c':color;c.font='600 11px system-ui'
               c.fillText(short(row.rate)+'/s',0,bottom+(active||k>.65?29:13))
-              if(!paused&&(active||matches(n))){
+              if(row.rate>0&&!paused&&(active||matches(n))){
                 const phase=(t%1000)/1000
                 c.globalAlpha*=Math.min(1,phase*9,(1-phase)*3)
                 c.fillText('+'+short(row.rate),0,-bottom-7-23*phase)
@@ -210,35 +211,40 @@ export default function Sparks(p:Props){
             {!options.some(n=>n.id===current.id)&&<option value="" disabled>{options.length?'Select matching note':'No matching notes'}</option>}
             {topo.spaces.map(s=>{
               const group=options.filter(n=>n.hub===s.id)
-              return group.length?<optgroup key={s.id} label={s.name}>{group.map(n=><option key={n.id} value={n.id}>{n.name} · {short(rows.get(n.id)?.rate??1)}/s</option>)}</optgroup>:null
+              return group.length?<optgroup key={s.id} label={s.name}>{group.map(n=><option key={n.id} value={n.id}>{n.name} · {short(rows.get(n.id)?.rate??0)}/s</option>)}</optgroup>:null
             })}
           </select>}
           {chosen&&snapshot&&current&&<div className="sp-study">
             <span>{snapshot.tiers[chosen.level].name} · {sparks(chosen.rate)}/s</span>
             <button disabled={busy||!!error} onClick={()=>{const space=spaces.get(current.hub);if(space)p.open(space,chosen.id)}}>Study <ArrowUpRight size={14}/></button>
-            <small>+{sparks(chosen.bonus)}/s {remaining?'in '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'):'on next open'}</small>
+            <small>{chosen.chars.toLocaleString()} characters · {chosen.photos} {chosen.photos===1?'photo':'photos'} · {sparks(chosen.base)}/s base</small>
+            {chosen.base===0?<small>Add {50-chosen.chars} more characters or a photo to earn Sparks.</small>:<small>+{sparks(chosen.bonus)}/s {remaining?'in '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'):'on next open'}</small>}
           </div>}
           {error?<button role="alert" onClick={()=>void sync()}>{error} Retry</button>:<div role="status">{message}</div>}
         </div>
         {chosen&&snapshot&&<div className="sp-time">
           <span>{chosen.level}/{snapshot.tiers.length-1} upgrades</span>
-          <span>{!nextTier?'All tiers unlocked':seconds===0?'Upgrade ready':waitTime(seconds)+' to '+nextTier.name}</span>
+          <span>{!nextTier?'All tiers unlocked':count<nextTier.minimum?count+'/'+nextTier.minimum+' notes for '+nextTier.name:!chosen.base?'Earnings paused':seconds===0?'Upgrade ready':waitTime(seconds)+' to '+nextTier.name}</span>
         </div>}
         {snapshot&&chosen&&chosen.level>0&&<button className="sp-owned-toggle" onClick={()=>toggleOwned(!showOwned)}>{showOwned?'Hide':'Show'} owned upgrades ({chosen.level})</button>}
         {snapshot&&chosen&&snapshot.tiers.slice(1).map((tier,i)=>{
           const level=i+1,next=level===chosen.level+1,owned=level<=chosen.level
           if(owned&&!showOwned)return null
+          const locked=!owned&&count<tier.minimum
           const price=short(tier.cost)
-          return <button key={tier.name} className={'sp-tier'+(next?' next':'')} disabled={busy||!!error||!next||bank<tier.cost}
-            title={sparks(tier.cost)+' sparks · +'+sparks(tier.gain)+' per second'} onClick={()=>void sync({id:chosen.id,level})}>
+          return <button key={tier.name} className={'sp-tier'+(next?' next':'')+(locked?' sp-locked':'')} disabled={busy||!!error||!next||locked||!chosen.base||bank<tier.cost}
+            title={tier.minimum+' notes · '+sparks(tier.cost)+' sparks · +'+sparks(tier.gain)+' per second'} onClick={()=>void sync({id:chosen.id,level})}>
             <span className="sp-symbol" style={{background:tier.color+'12'}}><Art tier={tier}/></span>
             <span>{tier.name} note<small>+{short(tier.gain)} sparks/sec</small></span>
-            <span>{owned?<Check size={15}/>:next?'Buy · '+price:price}</span>
-            {next&&<progress aria-label="Savings toward upgrade" max={tier.cost} value={Math.min(bank,tier.cost)}/>}
+            <span>{owned?<Check size={15}/>:<>
+              {next&&!locked&&chosen.base>0&&bank>=tier.cost?'Buy · '+price:price}
+              <small>{locked?count+'/':''}{tier.minimum} {tier.minimum===1?'note':'notes'}</small>
+            </>}</span>
+            {next&&locked?<progress aria-label="Notes toward upgrade" max={tier.minimum} value={count}/>:next&&<progress aria-label="Savings toward upgrade" max={tier.cost} value={Math.min(bank,tier.cost)}/>}
           </button>
         })}
         <details><summary>How sparks work</summary>
-          Each note earns 0.1/s. Open it every five minutes for a permanent boost. At 5, 50 and 500/s the bonus rises from 0.1 to 0.5, 1 and 5/s. Buy tiers in order from your shared account balance. Earn up to eight hours while away. Deleted notes stop earning.
+          Every 50 characters earns 0.1 Spark/s and each photo earns 1 Spark/s. Extra spaces, titles and videos do not count. All saved notes across your workspaces unlock tiers. Upgrades and study boosts pause below 50 characters without a photo. Open an earning note every five minutes for a permanent boost. At 5, 50 and 500/s the bonus rises from 0.1 to 0.5, 1 and 5/s. Buy tiers in order from your shared account balance. Earn up to eight hours while away. Deleted notes stop earning.
         </details>
       </aside>
     </div>

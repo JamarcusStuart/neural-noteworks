@@ -1,7 +1,7 @@
 import type {FastifyInstance} from 'fastify'
 import {z} from 'zod'
 import {withRequestSession,requireTrustedOrigin,handleAuthError} from './security.js'
-import {settle,mergeLegacy,type Wallet,type OwnedNote} from '../sparks.js'
+import {measure,settle,mergeLegacy,type Wallet,type OwnedNote} from '../sparks.js'
 
 const id=z.string().uuid()
 const actions=z.discriminatedUnion('kind',[
@@ -26,9 +26,21 @@ export async function sparks(app:FastifyInstance){
         await c.query('INSERT INTO public.study_sparks_accounts(owner_id) VALUES(auth.current_app_user_id()) ON CONFLICT DO NOTHING')
         const wallet=(await c.query<{state:Wallet}>('SELECT state FROM public.study_sparks_accounts WHERE owner_id=auth.current_app_user_id() FOR UPDATE')).rows[0]
         if(!wallet)return null
-        const notes=(await c.query<GameNote>(
-          'SELECT n.id,n.title AS name,n.color,n.workspace_id AS hub,floor(extract(epoch from n.created_at))::float8 AS born FROM public.notes n JOIN public.workspaces w ON w.id=n.workspace_id WHERE w.owner_id=auth.current_app_user_id() ORDER BY n.created_at,n.id'
-        )).rows
+        // Reuse saved counts so frequent graph syncs only load changed documents.
+        const versions=Object.fromEntries(Object.entries(wallet.state.upgrades??{}).map(([id,e])=>[id,e.stats?.revision]))
+        const notes=(await c.query<GameNote&{revision:string;doc:unknown}>(
+          `SELECT n.id,n.title AS name,n.color,n.workspace_id AS hub,
+            floor(extract(epoch from n.created_at))::float8 AS born,
+            floor(extract(epoch from n.updated_at))::float8 AS edited,
+            n.updated_at::text AS revision,
+            CASE WHEN ($1::jsonb ->> n.id::text) IS DISTINCT FROM n.updated_at::text THEN n.content END AS doc
+           FROM public.notes n JOIN public.workspaces w ON w.id=n.workspace_id
+           WHERE w.owner_id=auth.current_app_user_id() ORDER BY n.created_at,n.id`,[JSON.stringify(versions)]
+        )).rows.map(({doc,revision,...note})=>{
+          const cached=wallet.state.upgrades?.[note.id]?.stats
+          const stats=cached?.revision===revision?cached:{...measure(doc),revision}
+          return {...note,stats}
+        })
         const now=Math.floor(Date.now()/1000)
         let old=wallet.state
         if(old.at===undefined){

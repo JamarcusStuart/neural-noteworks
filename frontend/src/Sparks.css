@@ -60,3 +60,8 @@
 .sp-node-info strong,.sp-node-info small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .sp-node-info small{color:var(--muted);font-size:11px}
 @container(max-width:740px){.sp-galaxy .sp-body{grid-template-columns:1fr;grid-template-rows:48% 52%}}
+
+.sp-galaxy .sp-tier.sp-locked .sp-symbol {filter:saturate(.55);opacity:.72}
+.sp-galaxy .sp-tier.sp-locked.next span:last-of-type small {color:var(--app-accent)}
+.sp-galaxy .sp-tier>span:last-of-type small {margin-top:3px;font-variant-numeric:tabular-nums}
+.sp-galaxy .sp-study small {line-height:1.55;overflow-wrap:anywhere}
