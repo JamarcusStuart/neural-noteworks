@@ -19,3 +19,7 @@ These changes are for fresh installations. Run the full server checks before pub
 ### Known limits
 
 The broker installer expects specific host accounts and numeric IDs. RC2 uses a fixed Compose project name and loopback HTTP. Existing databases require a separate migration plan. A successful container restart does not establish that host reboot recovery or backup restoration works.
+
+## Unreleased PDF sync
+
+Optional offline server-side PDF rendering, backfill, automatic replacement and deletion.

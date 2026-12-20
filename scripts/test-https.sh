@@ -33,6 +33,7 @@ try {await pool.query("SELECT auth.bootstrap_user($1,$2)", ["ci@example.test",ha
 finally {await pool.end();}
 '
 printf 'ci@example.test\n%s\n' "$password" | NOTEWORKS_TEST_CA="$ca" python3 verify.py
+bash pdf-sync/check.sh noteworks-ci
 # Test with no attached media and confirm that the database dump restores.
 backup=$(mktemp -d)
 trap 'finish; rm -f "$ca"; rm -rf "$backup"' EXIT

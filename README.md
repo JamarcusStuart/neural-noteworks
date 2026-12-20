@@ -63,3 +63,7 @@ See the [installation guide](docs/installation.md) and [release notes](CHANGELOG
 ## License
 
 [Apache License 2.0](LICENSE). Third-party dependencies retain their own licenses.
+
+## Automatic note PDFs
+
+See [the optional PDF service](pdf-sync/README.md) for one automatically refreshed server-side PDF per note.
