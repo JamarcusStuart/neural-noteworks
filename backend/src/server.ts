@@ -15,6 +15,7 @@ import { registerAuthRoutes } from './routes/auth.js'
 import { registerWorkspaceRoutes } from './routes/workspaces.js'
 import { registerPreferencesRoutes } from './routes/preferences.js'
 import { organizer } from './routes/organizer.js'
+import { sparks } from './routes/sparks.js'
 import { atlas } from './routes/atlas.js'
 import { registerContentRoutes, registerNoteRoutes } from './routes/content.js'
 import { registerAttachmentRoutes } from './routes/attachments.js'
@@ -135,6 +136,7 @@ await app.register(registerPreferencesRoutes)
 await app.register(schedule)
 await app.register(registerContentRoutes)
 await app.register(organizer)
+await app.register(sparks)
 await app.register(atlas)
 await app.register(registerNoteRoutes)
 await app.register(registerAttachmentRoutes, {

@@ -1,3 +1,5 @@
+import Sparks from './Sparks'
+import {Gamepad2} from 'lucide-react'
 import {useProfile} from './Profile'
 import { NoteSaves } from './noteSaves'
 import AccountMenu, { type AccountIdentity } from './AccountMenu'
@@ -383,6 +385,17 @@ function WorkspaceSession({ initialWorkspace, onSwitch, onSignedOut }: {
   }, [activeView, backendReady])
 
   const selectedNode = nodes.find(node => node.id === selectedId)
+  const freshNote = useRef('')
+  const studyId = backendReady && activeView==='Note' ? selectedNode?.id : undefined
+  useEffect(()=>{
+    if(!workspaceId || !studyId)return
+    const fresh=freshNote.current===studyId
+    freshNote.current=''
+    void apiRequest('/api/sparks',{
+      method:'POST',body:JSON.stringify(fresh?{kind:'sync'}:{kind:'open',id:studyId})
+    }).catch(()=>{ /* Optional game failures must never interrupt editing. */ })
+  },[workspaceId,studyId])
+
 
   const searchTerm = search.trim().toLowerCase()
   const folderMatches = searchTerm
@@ -527,6 +540,7 @@ function WorkspaceSession({ initialWorkspace, onSwitch, onSignedOut }: {
         }
       }
       setNodes(current => [...current, note])
+      freshNote.current=note.id
       setSelectedId(note.id)
       setActiveView('Note')
       setNewTitle('')
@@ -937,9 +951,10 @@ function WorkspaceSession({ initialWorkspace, onSwitch, onSignedOut }: {
         <button className={`rail-button ${activeView==='Folders'?'active':''}`} title="Folders" aria-label="Folders" onClick={()=>setActiveView('Folders')}><FolderOpen size={17} /></button>
         <button className={`rail-button ${activeView === "Calendar" ? "active" : ""}`} title="Calendar" onClick={() => setActiveView("Calendar")}><CalendarDays size={17} /></button>
         <div className="rail-spacer" />
+        <button className={'rail-button'+(activeView==='Sparks'?' active':'')} title="Study Sparks" aria-label="Study Sparks" aria-pressed={activeView==='Sparks'} onClick={()=>setActiveView(activeView==='Sparks'?'Graph':'Sparks')}><Gamepad2 size={18}/></button>
         <button className={`rail-button ${activeView === "Settings" ? "active" : ""}`} title="Settings" onClick={() => setActiveView("Settings")}><Settings size={17} /></button>
       </nav>
-      <aside className="sidebar" style={activeView==='Atlas'?{display:'none'}:undefined}>
+      <aside className="sidebar" style={activeView==='Atlas'||activeView==='Sparks'?{display:'none'}:undefined}>
         <WorkspacePicker current={{ id: workspaceId, name: workspaceName }}
           triggerRef={workspaceTrigger} disabled={switchingWorkspace} load={listWorkspaces}
           onChoose={workspace => void switchWorkspace(workspace)}
@@ -1034,7 +1049,17 @@ function WorkspaceSession({ initialWorkspace, onSwitch, onSignedOut }: {
       </aside>
 
       <main className="main-area">
-        {activeView==='Atlas'?(
+        {activeView==='Sparks'?(
+          <Sparks request={apiRequest}
+            initial={selectedId} reduced={prefs.motion==='Reduced'} back={()=>setActiveView('Graph')}
+            open={(space,id)=>{
+              if(space.id===workspaceId){
+                if(!nodes.some(n=>n.id===id)){setWorkspaceSwitchError('Refresh to load this newly added note.');return}
+                setSelectedId(id)
+                setActiveView('Note')
+              }else void switchWorkspace(space,id)
+            }}/>
+        ):activeView==='Atlas'?(
           <Atlas prefs={prefs} current={workspaceId} request={apiRequest} run={fn=>trackOperation(fn)()} back={()=>setActiveView('Graph')}
             open={(space,id)=>{
               if(space.id===workspaceId){

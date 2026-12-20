@@ -15,4 +15,5 @@ jobs:
           cache: false
       - run: bash broker/build.sh
       - run: python3 scripts/test-config.py
+      - run: bash scripts/test-sparks.sh
       - run: bash scripts/test-https.sh

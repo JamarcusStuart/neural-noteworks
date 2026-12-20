@@ -10,6 +10,8 @@ GRANT SELECT,INSERT,UPDATE,DELETE ON public.workspaces,public.notes,public.folde
 \i video.sql
 \i Profile.sql
 \i Organize.sql
+\i sparks.sql
+\i sparks-galaxy.sql
 \i Atlas-Force.sql
 \i Admin.sql
 \i Account-Graph.sql
