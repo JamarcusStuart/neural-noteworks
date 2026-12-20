@@ -294,3 +294,113 @@ html[data-motion="Reduced"] .app-shell * {animation-duration:.01ms!important;ani
 .personal-settings .settings-segment button {font-size:12px;border-color:var(--border)}
 .personal-settings .settings-segment button.selected {color:var(--text);border-color:var(--app-accent)}
 .layout-warning {position:absolute;bottom:12px;left:12px;z-index:8;background:var(--panel);color:var(--text);padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:12px}
+
+/* Shared dimensions for the shell, menus and lists. */
+:root {
+  --ui-row:31px; --ui-pad:14px; --ui-bar:48px;
+  --ui-type:calc(13px * var(--app-font-scale,1));
+  --ui-caption:calc(12px * var(--app-font-scale,1));
+}
+:root[data-density=compact] { --ui-row:25px; --ui-pad:8px; --ui-bar:40px }
+:root[data-density=spacious] { --ui-row:40px; --ui-pad:20px; --ui-bar:58px }
+:root[data-density] .nn-studio :is(.nav-item,.tree-folder,.tree-note,.connected-note,.settings-nav-item),
+:root[data-density] :is(.nn-workspace-option,.nn-account-action) {
+  min-height:var(--ui-row); height:auto; padding-block:3px; font-size:var(--ui-type)
+}
+:root[data-density] .nn-studio .nav-item {min-height:calc(var(--ui-row) + 2px)}
+:root[data-density] .nn-studio .topbar {height:var(--ui-bar);flex-basis:var(--ui-bar)}
+:root[data-density] .nn-studio .note-list-item {padding-block:var(--ui-pad)}
+:root[data-density] .nn-studio .org-row:not(.cards .org-row) {padding-block:calc(var(--ui-pad) * .4)}
+:root[data-density] .nn-studio :is(.breadcrumb,.workspace-info strong,.list-note-group,.search-box input,.org-row button),
+:root[data-density] .nn-workspace-option-text strong {font-size:var(--ui-type)}
+:root[data-density] .nn-studio .list-note-name {font-size:calc(var(--ui-type) + 1px)}
+:root[data-density] .nn-studio :is(.section-label,.inspector-header,.connection-heading,.nav-count,.tree-count) {font-size:var(--ui-caption)}
+:root[data-guides=Off] .app-shell .sidebar .tree-children {border-left-color:transparent}
+:root[data-guides=Strong] .app-shell .sidebar .tree-children {border-left-color:var(--app-accent)}
+:root[data-contrast=Higher] :is(.nn-studio,.nn-account-menu,.nn-workspace-menu) {
+  --muted:color-mix(in srgb,var(--text) 90%,var(--panel));
+  --border:color-mix(in srgb,var(--text) 32%,transparent);
+  --surface-current:color-mix(in srgb,var(--text) 18%,transparent);
+  --ink-soft:var(--text); --app-muted:var(--muted)
+}
+@media(min-width:981px) {
+  :root[data-sidebar=Narrow] .nn-studio .sidebar {width:208px;flex-basis:208px}
+  :root[data-sidebar=Wide] .nn-studio .sidebar {width:min(30vw,322px);flex-basis:min(30vw,322px)}
+}
+@media(pointer:coarse) {
+  :root[data-density] {--ui-row:44px}
+  :root[data-density=spacious] {--ui-row:50px}
+}
+.app-shell .rich-editor .note-page-editor .tiptap.ProseMirror {font-size:var(--reading-size,15px)}
+@media screen and (min-width:781px) {
+  html[data-measure=Focused] .app-shell .note-page-editor .tiptap.ProseMirror {padding-inline:max(4%, (100% - 580px)/2)}
+  html[data-measure=Wide] .app-shell .note-page-editor .tiptap.ProseMirror {padding-inline:4%}
+}
+@media(prefers-reduced-motion:reduce) {
+  .app-shell *, .nn-workspace-menu, .nn-account-menu {transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+html[data-motion=Reduced] :is(.nn-workspace-menu,.nn-account-menu) {animation:none}
+
+/* Settings use the available panel width, including when the sidebar is open. */
+.settings-page {container-type:inline-size;min-width:0;--app-muted:var(--muted)}
+.settings-page .settings-layout {min-height:auto;grid-template-columns:184px minmax(0,1fr)}
+.settings-page .settings-heading {padding:18px 24px;border-color:var(--border)}
+.settings-heading>div,.pref-title,.pref-colors,.palette-grid button>span:last-child {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
+}
+.settings-heading h1,.pref-title h2 {font-size:20px;margin:0;font-weight:600;letter-spacing:-.025em}
+.settings-heading .settings-save-status {font-size:var(--ui-caption);color:var(--muted)}
+.settings-save-status[data-error=true] {color:var(--text);font-weight:600}
+.settings-page .settings-nav {border-color:var(--border);padding:22px 12px;gap:4px}
+.settings-nav-item.active {color:var(--text);font-weight:600}
+.settings-nav-item.active svg {color:var(--app-accent)}
+.settings-nav-item:hover {background:var(--surface-hover)}
+.settings-page .settings-content {padding:26px clamp(14px,4cqi,44px) 54px;max-width:960px;min-width:0}
+.pref-title {margin-bottom:20px}
+.reset-actions,.pref-title button,.settings-save-status button {font-size:var(--ui-caption);color:var(--muted)}
+.pref-title button,.settings-save-status button {border:1px solid var(--border);border-radius:6px;background:var(--panel);padding:6px 10px;margin-left:5px}
+.pref-title button:disabled {opacity:.58;cursor:default}
+.pref-title button:enabled:hover,.settings-save-status button {color:var(--text);border-color:var(--app-accent)}
+.palette-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.palette-grid button {border:1px solid var(--border);background:var(--panel);border-radius:9px;color:var(--text);padding:4px;transition:border-color .15s,box-shadow .15s}
+.palette-grid button:hover {border-color:var(--muted)}
+.palette-grid button[aria-pressed=true] {border-color:var(--app-accent);box-shadow:0 0 0 2px var(--app-accent-soft)}
+.palette-grid button>span:last-child {padding:8px 5px 4px;font-size:var(--ui-caption)}
+.palette-grid svg {color:var(--app-accent)}
+.palette-sample {position:relative;display:flex;height:46px;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px #7772}
+.palette-sample span {width:30%;padding:10px 5%;display:grid;align-content:start;gap:5px;border-right:1px solid #8882}
+.palette-sample i,.palette-sample:before,.palette-sample:after {content:"";height:3px;border-radius:4px;background:currentColor;opacity:.38}
+.palette-sample i:last-child {width:58%}
+.palette-sample:before,.palette-sample:after,.palette-sample b {position:absolute;left:39%;top:24px;width:48%}
+.palette-sample:after {top:31px;width:30%}
+.palette-sample b {top:13px;width:19%;height:5px;border-radius:4px;box-shadow:0 0 0 1px #5552}
+.pref-colors {padding:17px 0;font-size:var(--ui-type)}
+.pref-colors>div {display:flex;gap:3px;flex-wrap:wrap}
+.pref-colors button {display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:50%;background:none;padding:0}
+.pref-colors button span {display:grid;place-items:center;width:22px;height:22px;color:#17202a;border-radius:50%;box-shadow:inset 0 0 0 1px #4442}
+.pref-colors button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--muted)}
+.pref-colors button:hover {background:var(--surface-current)}
+.pref-colors small {margin-left:6px;color:var(--muted);font-size:var(--ui-caption)}
+.settings-page .settings-card {border-color:var(--border);border-radius:10px}
+.preference-row {padding-block:var(--ui-pad);gap:10px}
+.preference-row strong {font-size:var(--ui-type);line-height:1.5}
+.preference-row small {display:block;color:var(--muted);font-size:var(--ui-caption);font-weight:400;margin-top:2px}
+.preference-row .settings-segment {background:var(--bg);padding:3px;border-radius:8px;gap:2px}
+.preference-row .settings-segment button {border:1px solid transparent;padding:6px 9px;font-size:var(--ui-caption);color:var(--muted);border-radius:6px}
+.preference-row .settings-segment button.selected {background:var(--surface-current);border-color:var(--border);color:var(--text);font-weight:550}
+@container(max-width:760px) {
+  .settings-page .settings-layout {display:block}
+  .settings-page .settings-nav {flex-direction:row;flex-wrap:wrap;padding:10px 12px;border-right:0;border-bottom:1px solid var(--border)}
+  .settings-nav-item {width:auto;gap:6px}
+  .settings-nav-label {display:none}
+  .settings-page .settings-content {padding-top:18px}
+}
+@container(max-width:420px) {
+  .settings-page .preference-list {padding-inline:10px}
+  .preference-row .settings-segment button {padding-inline:6px}
+  .settings-page .settings-heading {padding:14px}
+  .palette-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.nn-studio .primary-button {color:var(--bg)}
+:root[data-theme=light] .nn-studio .sidebar :is(.tree-note.selected,.nav-item.active) {background:var(--app-accent-soft);color:var(--app-accent)}
+:root[data-theme=light] .nn-studio :is(.tree-note,.nav-item,.tree-folder,.connected-note) {color:var(--ink-soft)}

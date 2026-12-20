@@ -82,7 +82,7 @@ export default function Atlas(p:Props){
   c.beginPath();c.arc(n.x,n.y,r,0,2*Math.PI);c.fillStyle=n.color;c.fill()
   if(active){c.beginPath();c.arc(n.x,n.y,r+3/k,0,2*Math.PI);c.lineWidth=1.2/k;c.strokeStyle=light?'#4b515b':'#e1dfd9';c.stroke()}
   if(active||n.space||p.prefs.labels==='Always'||(p.prefs.labels==='Auto'&&k>.55)){
-   c.font=(active||n.space?'600 ':'400 ')+((n.space?14:12)/k)+'px system-ui, sans-serif'
+   c.font=(active||n.space?'600 ':'400 ')+((parseInt(p.prefs.labelSize,10)+(n.space?2:0))/k)+'px system-ui, sans-serif'
    c.textAlign='center';c.textBaseline='top';c.fillStyle=light?'#303640':active?'#faf8f4':'#d3d1ce'
    c.fillText(short(n.name,34),n.x,n.y+r+(active?7:4)/k)
   }

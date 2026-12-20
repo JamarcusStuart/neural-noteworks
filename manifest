@@ -43,7 +43,7 @@ f18ecd82f5d7581f97c80d1f62df87bcb09b5b8bd55a4dc306472c2552510802  ./backend/src/
 aa244fc4adb9053d8b146420d098bcabbc1b6bb6122e1c48c0ddd5bc22c42673  ./backend/src/routes/organizer.ts
 539c4f5ff35733ee5c40e67ec6056e1beb6e2a82a7be3ff3dc832cf276ffa944  ./backend/src/routes/personal.ts
 4718c45e32f3fca92921d0425dbcc1a5de8cbfde76d4937379993595d02b426e  ./backend/src/routes/photo.ts
-0ce947f5ef3ef4257f63846f32c71a7d3c2b6f2d154fc8e7bd816952d36c8c19  ./backend/src/routes/preferences.ts
+6ca26ecf4ae4f3e5137b650e1abd81b5252a6d7adbb5aa485f8d4837c7a93a1a  ./backend/src/routes/preferences.ts
 7db1bfdbe7c73cb9f4363c431ed820dac000eee5c35927fcac4f01ced1ce05a8  ./backend/src/routes/schedule.ts
 12bfd73ad02401df6eb3dfe5dd4e6c7fe61a64f939d8a7df4f582812e5783206  ./backend/src/routes/security.ts
 aa46d97b48f03c4bfdb68239b102384e7797805b7e9f0392ac5fe78e22e9df8e  ./backend/src/routes/workspaces.ts
@@ -78,9 +78,9 @@ efca89518ede8d73bae6c67f12a1d863ebc264d756de516605b8d36530e785cb  ./frontend/pub
 1dbc3da788638e575f6bcf1c555a36ade87038505591071228c0ccac6c69c1b7  ./frontend/src/AdminPanel.css
 c14965fa5fcb3c018848e35e07e4492d5bcc789859c417f17dfa261f867bf46b  ./frontend/src/AdminPanel.tsx
 dca01b68d88b0e5c0499358391076c16c745d82b8beeb21a019d92dcf041d205  ./frontend/src/App.css
-6c3220972d91c34dc2588f48288976ede38b1fd807b67ee48ea6c16d5370b253  ./frontend/src/App.tsx
+47cbbf362c62eb12c39b31e44d607cd5334b08f1590539b2cb87271836e648cf  ./frontend/src/App.tsx
 d5d135109b6be3973c4fdd9b4405011720b336f389a1c2c38b87ce8f8d411b87  ./frontend/src/Atlas.css
-4c9f134fa90ea3f106d30ee6d6b14b2f47a56d6452a3d08924c59abc30fe7d4a  ./frontend/src/Atlas.tsx
+9c60f854037c108ee637145a9a25fd01bef22b213c094d4748290df632bd73b4  ./frontend/src/Atlas.tsx
 2c6b81d503b87c7d37b8edd131c57143ebd245cf151d07d3cbe9af10acc04660  ./frontend/src/BackendGate.tsx
 9eba9e1ce8844524d9b936c9ed33d2eda0ea7136204a37192547c87b9c8816c2  ./frontend/src/Calendar.css
 7a73f948fda00ef882c958a92812f000577d23db1798afd0009c0d716bd3d6d7  ./frontend/src/Calendar.tsx
@@ -94,8 +94,8 @@ b1df092c3678ce4c5aa11df13a8bc9639324bd335f96492de37ac5b7d5ee179c  ./frontend/src
 030fe9211327ff1ae4bd156416c9c023158bc2e555ae428bb247bc41369b884a  ./frontend/src/Profile.tsx
 64ca7a6c1b576cffd5d0ced1b530f58ad11e1b617abd3cd6a7c8b4e6bd364867  ./frontend/src/RichTextEditor.css
 044d2692de4e226f0c3dbbd0562422276413cc5b1859e781a1de5ad0893ee890  ./frontend/src/RichTextEditor.tsx
-058788e10a84a8d95019d00aa47f51c4ee46bf37154c17e6f4165f34664e7bd0  ./frontend/src/Settings.css
-c899d4d8d002beea4b307c60fd6ee3cef913971af1c314844961e13af73a8a30  ./frontend/src/Settings.tsx
+0f87e56de6160ead33f89cb2fa449f343b822ef4145e8998fdc1ca435071492c  ./frontend/src/Settings.css
+b8607fb053a97d1956fae860d835cd539ca521e2533a38110bcba506a7924bbd  ./frontend/src/Settings.tsx
 08eaf70dbcbab8ef0ab68e3a660cbbd605fe4d3f93691fdf76e3013e78bc8013  ./frontend/src/WorkspacePicker.tsx
 35ef61ed53b323ae94a16a8ec659b3d0af3880698791133f23b084085ab1c2e5  ./frontend/src/assets/react.svg
 5be21acd42eb7b896e517f4e0f0f11eb5c5d9e54fbbcebe9453f033008fcca6f  ./frontend/src/assets/vite.svg
@@ -111,7 +111,7 @@ a649aba3e11ea18183439f7456bff26fee88a70a2d345eb10856fe94d1894ede  ./frontend/src
 854872cee50cf615ec000eefce6fa6a0d3835a101ba62a7ec6872fb895324e05  ./frontend/src/mediaNode.ts
 cccec1b270b7c007e82915efa55a817986dffef59107ed0d08bee46361cf26ab  ./frontend/src/noteContent.ts
 44c0f09c1b03d3e27f38c561950befdff29604e468da4c3df7554d9ffb7d77be  ./frontend/src/noteSaves.ts
-f554e41016c39f5727668bcb9369d53a7c22e0521e993ceb9828bdd7a3b82493  ./frontend/src/theme.ts
+efaccaf4895825c332f238e4249af07c7c8c995ccf120f0fb6a54e68a7bc9cb5  ./frontend/src/theme.ts
 a97094f3f502c22585a17013265d177e1f0952a3ae85e095b6987b8e5a51032b  ./frontend/src/useLayoutMemory.ts
 a8f0b4b58923b8250d2b0d9ba68c03a65eef3adf5974ac6f0ed96c615e0e29de  ./frontend/src/useMediaUpload.ts
 8e5d12ba330e7d86409edec74b95451e0db22ee09b9426c94b5bf817571eddb0  ./frontend/tsconfig.app.json

@@ -329,6 +329,13 @@ function WorkspaceSession({ initialWorkspace, onSwitch, onSignedOut }: {
   const [showInspector, setShowInspector] = useState(true)
   const [activeView, setActiveView] = useState(initialWorkspace?.openId?'Note':'Graph')
   const [prefs, setPrefs] = useState(defaults)
+  useEffect(() => {
+    if (prefs.theme !== 'System') return
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const refresh = () => applyPreferences(prefs)
+    media.addEventListener('change', refresh)
+    return () => media.removeEventListener('change', refresh)
+  }, [prefs])
   const [prefsReady, setPrefsReady] = useState(false)
   const [prefsFailed, setPrefsFailed] = useState(false)
   const [attempt, retryPrefs] = useState(0)
@@ -1221,7 +1228,7 @@ function WorkspaceSession({ initialWorkspace, onSwitch, onSignedOut }: {
                       ctx.stroke()
                     }
                     if (selected || prefs.labels==='Always' || (prefs.labels==='Auto' && globalScale > 0.55)) {
-                      ctx.font = (selected ? '600 ' : '400 ') + (12 / globalScale) + 'px system-ui, sans-serif'
+                      ctx.font = (selected ? '600 ' : '400 ') + (parseInt(prefs.labelSize,10) / globalScale) + 'px system-ui, sans-serif'
                       ctx.textAlign = 'center'
                       ctx.textBaseline = 'top'
                       ctx.fillStyle = light ? '#303640' : selected ? '#faf8f4' : '#d3d1ce'

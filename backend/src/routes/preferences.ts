@@ -13,6 +13,12 @@ const defaults = {
 } as const
 
 const preferencesSchema = z.object({
+  sidebar: z.enum(['Auto', 'Narrow', 'Wide']).optional(),
+  guides: z.enum(['Subtle', 'Strong', 'Off']).optional(),
+  contrast: z.enum(['Standard', 'Higher']).optional(),
+  measure: z.enum(['Standard', 'Focused', 'Wide']).optional(),
+  readingSize: z.enum(['15 px', '17 px', '19 px']).optional(),
+  labelSize: z.enum(['12 px', '14 px', '16 px']).optional(),
   size: z.enum(["Standard", "Small", "Large"]).optional(),
   labels: z.enum(["Auto", "Always", "Selected"]).optional(),
   particles: z.enum(["On", "Off"]).optional(),
@@ -25,8 +31,8 @@ const preferencesSchema = z.object({
   view: z.enum(["Week", "Day", "Month"]).optional(),
   startup: z.enum(["Graph", "All Notes", "Calendar"]).optional(),
   motion: z.enum(["System", "Reduced"]).optional(),
-  theme: z.enum(['Midnight', 'Slate', 'Deep Navy', 'Light']),
-  accent: z.enum(['Cyan', 'Purple', 'Blue', 'Green', 'Orange', 'Pink']),
+  theme: z.enum(['Midnight', 'Slate', 'Deep Navy', 'Light', 'Pine', 'Dusk', 'Espresso', 'Paper', 'System']),
+  accent: z.enum(['Cyan', 'Purple', 'Blue', 'Green', 'Orange', 'Pink', 'Gold', 'Coral']),
   density: z.enum(['Compact', 'Comfortable', 'Spacious']),
   fontSize: z.enum(['Small', 'Default', 'Large'])
 }).strict()
