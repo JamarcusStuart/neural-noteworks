@@ -1,0 +1,11 @@
+services:
+  api:
+    environment:
+      ATTACHMENT_BROKER_SOCKET: /run/noteworks/broker.sock
+    volumes:
+      - type: bind
+        source: ${BROKER_DIR:?}
+        target: /run/noteworks
+        read_only: true
+        bind:
+          create_host_path: false

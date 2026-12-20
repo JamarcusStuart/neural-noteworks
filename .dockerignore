@@ -1,0 +1,7 @@
+*
+!setup/
+!setup/*.sql
+!setup/init.sh
+!backend/
+!backend/drizzle/
+!backend/drizzle/*.sql

@@ -1,0 +1,7 @@
+[Unit]
+Description=Noteworks isolated media job space
+[Mount]
+What=tmpfs
+Where=/var/lib/neuralnoteworks
+Type=tmpfs
+Options=rw,nosuid,nodev,noexec,size=256M,mode=0700,uid=2002,gid=2002

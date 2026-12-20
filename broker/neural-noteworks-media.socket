@@ -1,0 +1,16 @@
+[Unit]
+Requires=var-lib-neuralnoteworks.mount
+After=var-lib-neuralnoteworks.mount
+Before=docker.service
+Description=Noteworks media broker socket
+
+[Socket]
+ListenStream=/run/neural-noteworks-media/broker.sock
+SocketUser=1000
+SocketGroup=1000
+SocketMode=0600
+DirectoryMode=0755
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

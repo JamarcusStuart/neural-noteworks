@@ -1,0 +1,78 @@
+services:
+  db:
+    build:
+      context: .
+      dockerfile: setup/Dockerfile
+    environment:
+      POSTGRES_DB: neural_notes
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      RUNTIME_PASSWORD: ${RUNTIME_PASSWORD:?}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:?}
+      CLEANUP_PASSWORD: ${CLEANUP_PASSWORD:?}
+    volumes: ["database:/var/lib/postgresql/data"]
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d neural_notes && psql -U postgres -d neural_notes -Atc 'SELECT ready FROM auth_private.installation_ready' >/dev/null"]
+      interval: 3s
+      timeout: 4s
+      retries: 40
+    restart: unless-stopped
+  api:
+    build: ./backend
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      NODE_ENV: ${NODE_ENV:-test}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3011}
+      AUTH_DATABASE_URL: postgresql://neural_auth:${AUTH_PASSWORD:?}@db/neural_notes
+      DATABASE_URL: postgresql://neural_runtime:${RUNTIME_PASSWORD:?}@db/neural_notes
+      ATTACHMENT_STORAGE_DIR: /app/media
+      PORT: "3000"
+    volumes: ["media:/app/media"]
+    networks: [database, application]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 4s
+      timeout: 5s
+      retries: 24
+    restart: unless-stopped
+  web:
+    build: ./frontend
+    depends_on:
+      api: {condition: service_healthy}
+    networks: [application]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:${WEB_PORT:-3011}:8080"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/health >/dev/null"]
+      interval: 4s
+      timeout: 5s
+      retries: 24
+    restart: unless-stopped
+  cleanup:
+    profiles: ["maintenance"]
+    build: ./backend
+    command: ["node", "dist/cleanup-worker.js"]
+    environment:
+      ATTACHMENT_CLEANUP_DB_HOST: db
+      ATTACHMENT_CLEANUP_DB_PORT: "5432"
+      ATTACHMENT_CLEANUP_DB_NAME: neural_notes
+      ATTACHMENT_CLEANUP_DB_USER: neural_cleanup
+      DATABASE_CLEANUP_PASSWORD: ${CLEANUP_PASSWORD:?}
+      ATTACHMENT_STORAGE_DIR: /app/media
+    volumes: ["media:/app/media"]
+    networks: [database]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+volumes:
+  database:
+  media:
+
+networks:
+  database:
+    internal: true
+  application:
+    driver: bridge

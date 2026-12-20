@@ -1,0 +1,27 @@
+[Unit]
+Description=Noteworks media broker
+Requires=neural-noteworks-media.socket docker.service
+After=neural-noteworks-media.socket docker.service
+RequiresMountsFor=/var/lib/neuralnoteworks
+ConditionPathIsMountPoint=/var/lib/neuralnoteworks
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/install -d -m 0700 /var/lib/neuralnoteworks/jobs
+ExecStart=/usr/local/libexec/neural-noteworks-media
+User=neural-broker
+Group=neural-broker
+SupplementaryGroups=docker neural-file-exchange
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/neuralnoteworks
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+Restart=on-failure

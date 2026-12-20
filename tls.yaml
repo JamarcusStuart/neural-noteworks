@@ -1,0 +1,26 @@
+services:
+  api:
+    environment:
+      TRUST_PROXY: ${PROXY_IP:?}
+  web:
+    networks:
+      application:
+        ipv4_address: ${PROXY_IP:?}
+    ports: ["${HTTPS_BIND:?}:${HTTPS_PORT:?}:8443"]
+    volumes:
+      - type: bind
+        source: ./frontend/nginx-https.conf
+        target: /etc/nginx/conf.d/default.conf
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${TLS_CERT_DIR:?}
+        target: /etc/noteworks/tls
+        read_only: true
+        bind: {create_host_path: false}
+networks:
+  application:
+    ipam:
+      config:
+        - subnet: ${APP_SUBNET:?}
+          ip_range: ${APP_DYNAMIC_RANGE:?}

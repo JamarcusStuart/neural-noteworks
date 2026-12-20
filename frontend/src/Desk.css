@@ -1,0 +1,39 @@
+.rich-editor .nn-tools {padding:4px 7px 6px;border-radius:9px;background:var(--panel-soft);box-shadow:none}
+.desk-top{position:relative;margin-bottom:5px;border-bottom:1px solid var(--border);padding-bottom:4px;color:var(--text)}
+.desk-line,.desk-short,.desk-fields,.desk-modal header,.desk-hit{display:flex;align-items:center;gap:3px}
+.desk-line,.desk-fields{flex-wrap:wrap}
+.desk-short{margin-left:auto}
+.nn-tools .desk-top button{display:inline-flex;align-items:center;justify-content:center;width:auto;padding:0 8px;font:inherit;height:29px;gap:4px;white-space:nowrap;color:var(--text)}
+.desk-top small,.desk-modal small{color:var(--muted)}
+.nn-tools .desk-top button[aria-expanded=true]{background:var(--app-accent-soft)}
+.nn-tools .desk-top .desk-line>button svg{width:11px}
+.desk-pop{position:absolute;z-index:20;top:100%;width:min(218px,100%);padding:5px;background:var(--panel);border:1px solid var(--border);border-radius:9px;box-shadow:0 10px 32px #0003;max-height:50dvh;overflow:auto}
+.nn-tools .desk-pop button{display:flex;width:100%;justify-content:flex-start;height:33px}
+.desk-modal{margin:auto;width:min(610px,94vw);max-height:84dvh;overflow:auto;box-sizing:border-box;background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:14px;padding:20px;font:14px/1.5 system-ui;box-shadow:0 22px 80px #0004}
+.desk-modal::backdrop{background:#0a0c1090}
+.desk-modal header{justify-content:space-between;font-size:17px;margin-bottom:12px}
+.desk-modal :is(input,button,select){border:1px solid var(--border);border-radius:6px;background:var(--panel-soft);color:var(--text);font:inherit;padding:7px 10px;min-width:0;box-sizing:border-box}
+.desk-modal input[type=color]{height:36px;padding:3px}
+.desk-modal button{cursor:pointer;font-size:13px}
+.desk-modal button:disabled{opacity:.45}
+.desk-modal button:hover,.desk-modal .desk-primary{color:var(--app-accent);background:var(--app-accent-soft)}
+.desk-modal :focus-visible{outline:2px solid var(--app-accent);outline-offset:-2px}
+.desk-fields{gap:6px;margin:12px 0}
+.desk-fields input:not([type=color]){flex:1 1 150px}
+.desk-modal p{font-size:13px;color:var(--muted)}
+.desk-sheet,.desk-preview{max-height:32dvh;overflow:auto;margin:12px 0}
+.desk-sheet table,.desk-grid table{border-collapse:collapse;width:100%}
+.desk-sheet td{padding:0;border:1px solid var(--border)}
+.desk-sheet td input{width:100%;min-width:118px;border:0;border-radius:0;background:transparent}
+.desk-sheet tr:first-child input,.desk-grid th{background:var(--panel-soft);font-weight:600}
+.desk-hit{gap:8px;border-top:1px solid var(--border);padding:10px 0}
+.desk-hit div{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}
+.desk-grid{clear:both;display:block;max-width:100%;overflow:auto;margin:1.2em 0;cursor:pointer;color:var(--text);font:14px/1.45 system-ui}
+.desk-grid figcaption{margin:0 0 10px;font-weight:600}
+.desk-grid :is(td,th){min-width:72px;padding:8px 12px;border:1px solid var(--border);text-align:left;overflow-wrap:anywhere;white-space:pre-wrap}
+.desk-grid.ProseMirror-selectednode,.desk-break.ProseMirror-selectednode{outline:2px solid var(--app-accent);outline-offset:2px}
+.desk-break{clear:both;border-top:1px dashed var(--border);text-align:center;color:var(--muted);font-size:12px;margin:18px 0}
+@media(max-width:740px){.desk-short{display:none}.nn-tools .desk-line button{padding:0 5px;font-size:12px}}
+@media(prefers-reduced-motion:no-preference){.desk-pop,.desk-modal[open]{animation:desk-in .13s ease-out}@keyframes desk-in{from{opacity:0;transform:translateY(-3px)}}}
+
+.nn-tools .desk-top .desk-pop button{display:flex;width:100%;justify-content:flex-start}
