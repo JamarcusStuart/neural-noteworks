@@ -82,7 +82,7 @@ c14965fa5fcb3c018848e35e07e4492d5bcc789859c417f17dfa261f867bf46b  ./frontend/src
 dca01b68d88b0e5c0499358391076c16c745d82b8beeb21a019d92dcf041d205  ./frontend/src/App.css
 7f62dbde886c9081df90beddefd40e8b7bb5aa50e333500ead81c9d4cc72f153  ./frontend/src/App.tsx
 d5d135109b6be3973c4fdd9b4405011720b336f389a1c2c38b87ce8f8d411b87  ./frontend/src/Atlas.css
-ee287bb2512894b086d6dba9f0760fc2f7d042700f99f6e6c06084f8c48ee668  ./frontend/src/Atlas.tsx
+bd21d95bc4d9460e6a7fb815eb8c8735bf5820a78c15aefdc441d01855c8df61  ./frontend/src/Atlas.tsx
 2c6b81d503b87c7d37b8edd131c57143ebd245cf151d07d3cbe9af10acc04660  ./frontend/src/BackendGate.tsx
 9eba9e1ce8844524d9b936c9ed33d2eda0ea7136204a37192547c87b9c8816c2  ./frontend/src/Calendar.css
 7a73f948fda00ef882c958a92812f000577d23db1798afd0009c0d716bd3d6d7  ./frontend/src/Calendar.tsx
@@ -103,7 +103,7 @@ b8607fb053a97d1956fae860d835cd539ca521e2533a38110bcba506a7924bbd  ./frontend/src
 08eaf70dbcbab8ef0ab68e3a660cbbd605fe4d3f93691fdf76e3013e78bc8013  ./frontend/src/WorkspacePicker.tsx
 35ef61ed53b323ae94a16a8ec659b3d0af3880698791133f23b084085ab1c2e5  ./frontend/src/assets/react.svg
 5be21acd42eb7b896e517f4e0f0f11eb5c5d9e54fbbcebe9453f033008fcca6f  ./frontend/src/assets/vite.svg
-7ee1755cbfb393624a76702c042dab20e3ff063405c885e6384e960ed3fa7769  ./frontend/src/atlasLayout.ts
+4947cc4ea9e007935137069e8b24a112d849f9420a4d70a17f2d5f9e62410242  ./frontend/src/atlasLayout.ts
 d77d2e0d5756609acea7678df6d312723e70049ea446faa81f55b22cdbe50afc  ./frontend/src/calendarDrag.css
 b9d9ee1487c1c2e1437ccea084cadd045baa08e36e94b47538d417b43f774712  ./frontend/src/calendarDrag.ts
 12290d42be2d509822b3e2c7814513e8961736cb6b4e0dec07b0c3dcf1b02f51  ./frontend/src/collectionMembership.ts

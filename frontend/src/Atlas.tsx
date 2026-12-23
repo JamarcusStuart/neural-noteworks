@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {ArrowLeft,Plus,Minus,Maximize,Link2,Unlink,Search,ArrowUpRight} from 'lucide-react'
-import {hubRadius,network,type Space,type Dot,type Snapshot,type Ball,type Edge} from "./atlasLayout"
+import {atlasSpacing,hubRadius,network,type Space,type Dot,type Snapshot,type Ball,type Edge} from "./atlasLayout"
 import ForceGraph2D,{type ForceGraphMethods} from "react-force-graph-2d"
 import './Atlas.css'
 import {useLayoutMemory} from './useLayoutMemory'
@@ -29,6 +29,24 @@ export default function Atlas(p:Props){
  return ()=>{live=false}},[request,reload,p.current])
  useEffect(()=>draw(old=>network(data,old.nodes)),[data])
  useEffect(()=>()=>dragStability.current.reset(),[graphData])
+ const gathering=useRef(false)
+ const mounted=size.width>0&&size.height>0
+ useEffect(()=>{
+  const fg=graph.current
+  if(!mounted||!fg||!graphData.nodes.length)return
+  const charge=fg.d3Force('charge') as {distanceMax?:(distance:number)=>unknown}|undefined
+  charge?.distanceMax?.(graphData.nodes.filter(n=>n.space).length>1?108:Infinity)
+  fg.d3Force('atlasSpacing',atlasSpacing(graphData.nodes))
+  fg.d3ReheatSimulation()
+ },[graphData,mounted])
+ function gather(){
+  if(!graph.current||lock.current||gathering.current)return
+  dragStability.current.reset()
+  memory.begin()
+  gathering.current=true
+  fit.current=true
+  graph.current.d3ReheatSimulation()
+ }
  const spaces=useMemo(()=>new Map(data.spaces.map(s=>[s.id,s])),[data])
  const selected=graphData.index.get(id)
  const hub=selected&&spaces.get(selected.hub)
@@ -66,9 +84,10 @@ export default function Atlas(p:Props){
  const matches=(n:Ball)=>mode?!!selected&&!n.space&&n.hub!==selected.hub&&!neighbors.has(n.id):!term||n.name.toLowerCase().includes(term)
  function row(n:Ball){return <button key={n.id} disabled={busy} onClick={()=>mode?connect(n.id,true):choose(n,true)}><i style={{background:n.color}}/>{n.name}{n.space&&<small>{n.degree} {n.degree===1?'note':'notes'}</small>}{!n.space&&<small>{spaces.get(n.hub)?.name}</small>}</button>}
  return <section className="atlas">
- <header><button title="Back to workspace" onClick={p.back}><ArrowLeft size={17}/></button><strong>Global knowledge graph</strong><small>{data.spaces.length} workspaces · {data.notes.length} notes</small>
+ <header style={{flexWrap:"wrap"}}><button title="Back to workspace" onClick={p.back}><ArrowLeft size={17}/></button><strong>Global knowledge graph</strong><small>{data.spaces.length} workspaces · {data.notes.length} notes</small>
  <button title="Zoom out" onClick={()=>graph.current?.zoom((graph.current?.zoom()??1)*.8,duration(250))}><Minus size={16}/></button>
  <button title="Zoom in" onClick={()=>graph.current?.zoom((graph.current?.zoom()??1)*1.25,duration(250))}><Plus size={16}/></button>
+ {data.spaces.length>1&&<button type="button" disabled={busy} title="Bring workspaces closer and save layout" onClick={gather}>Gather</button>}
  <button title="Fit all" onClick={()=>graph.current?.zoomToFit(duration(350),50)}><Maximize size={15}/></button></header>
  <div className="atlas-body"><div ref={host} className="atlas-map">
  {memory.error&&<span className="layout-warning">{memory.error}</span>}
@@ -104,6 +123,7 @@ export default function Atlas(p:Props){
  onNodeClick={n=>choose(n)}
  onEngineTick={memory.restore}
  onNodeDrag={n=>{
+  gathering.current=false
   memory.begin()
   if(dragStability.current.begin(n,graphData)){
    fit.current=false
@@ -111,7 +131,11 @@ export default function Atlas(p:Props){
   }
  }}
  onNodeDragEnd={n=>{dragStability.current.end(n);memory.end()}}
- onEngineStop={()=>{dragStability.current.settle();memory.settle();if(fit.current){fit.current=false;graph.current?.zoomToFit(duration(450),54)}}}
+ onEngineStop={()=>{
+  dragStability.current.settle()
+  if(gathering.current){gathering.current=false;memory.end()}
+  else memory.settle()
+  if(fit.current){fit.current=false;graph.current?.zoomToFit(duration(450),54)}}}
  cooldownTicks={190} d3AlphaDecay={.048} d3VelocityDecay={.45} enableNodeDrag enableZoomInteraction enablePanInteraction/>}
  </div><aside>
  {loading&&<p>Loading graph…</p>}
