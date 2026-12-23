@@ -16,7 +16,11 @@ export function network(data:Snapshot,prior:Ball[]=[]){
  const spaces=new Set(data.spaces.map(s=>s.id))
  for(const n of data.notes)if(spaces.has(n.hub))add({id:n.id,hub:n.hub,name:n.title,space:false,color:n.color,degree:0})
  const index=new Map(nodes.map(n=>[n.id,n]))
- for(const n of nodes)if(!n.space)links.push({source:'h:'+n.hub,target:n.id,cross:false})
+ for(const n of nodes)if(!n.space){
+  const hub=index.get('h:'+n.hub)!
+  hub.degree++ // One spoke per owned note, independent of note-to-note links.
+  links.push({source:hub.id,target:n.id,cross:false})
+ }
  function link(pair:Pair,cross:boolean){
   const a=index.get(pair.a),b=index.get(pair.b)
   if(!a||!b||a.space||b.space||a===b||(a.hub!==b.hub)!==cross)return
@@ -26,4 +30,11 @@ export function network(data:Snapshot,prior:Ball[]=[]){
  data.links.forEach(l=>link(l,false))
  data.bridges.forEach(l=>link(l,true))
  return {nodes,links,index}
+}
+
+// Interpolate at the current zoom so the cap never exceeds the old hub.
+export function hubRadius(count:number,k:number){
+ const t=Math.sqrt(Math.min(64,Math.max(0,count))/64)
+ const small=Math.min(2.45,7.5/k)
+ return small+(Math.min(12,20/k)-small)*t
 }

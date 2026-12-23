@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {ArrowLeft,Plus,Minus,Maximize,Link2,Unlink,Search,ArrowUpRight} from 'lucide-react'
-import {network,type Space,type Dot,type Snapshot,type Ball,type Edge} from "./atlasLayout"
+import {hubRadius,network,type Space,type Dot,type Snapshot,type Ball,type Edge} from "./atlasLayout"
 import ForceGraph2D,{type ForceGraphMethods} from "react-force-graph-2d"
 import './Atlas.css'
 import {useLayoutMemory} from './useLayoutMemory'
@@ -32,6 +32,7 @@ export default function Atlas(p:Props){
  const spaces=useMemo(()=>new Map(data.spaces.map(s=>[s.id,s])),[data])
  const selected=graphData.index.get(id)
  const hub=selected&&spaces.get(selected.hub)
+ const duration=(ms:number)=>p.prefs.motion==='Reduced'||window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:ms
  const term=query.toLowerCase().trim()
  const neighbors=new Set(data.bridges.flatMap(l=>l.a===id?[l.b]:l.b===id?[l.a]:[]))
  function choose(n:Ball,focus=false){
@@ -45,7 +46,7 @@ export default function Atlas(p:Props){
   if(!focus&&last.current.id===n.id&&now-last.current.time<400&&s){last.current.time=0;p.open(s,n.space?undefined:n.id);return}
   last.current={id:n.id,time:focus?0:now}
   pick(n.id);type('');search('');linkMode(false);fail('')
-  if(focus&&n.x!=null&&n.y!=null)graph.current?.centerAt(n.x,n.y,350)
+  if(focus&&n.x!=null&&n.y!=null)graph.current?.centerAt(n.x,n.y,duration(350))
  }
  function write(fn:()=>Promise<void>){
   if(lock.current)return
@@ -61,25 +62,34 @@ export default function Atlas(p:Props){
    linkMode(false);search('')
   })
  }
- const radius=(n:Ball,k:number)=>(p.prefs.size==="Large"?1.25:p.prefs.size==="Small"?.8:1)*(n.space?Math.min(12,20/k):Math.min(1.8+Math.sqrt(n.degree)*1.15,7,(6+Math.min(5,Math.sqrt(n.degree)*1.6))/k))
+ const radius=(n:Ball,k:number)=>(p.prefs.size==="Large"?1.25:p.prefs.size==="Small"?.8:1)*(n.space?hubRadius(n.degree,k):Math.min(1.8+Math.sqrt(n.degree)*1.15,7,(6+Math.min(5,Math.sqrt(n.degree)*1.6))/k))
  const matches=(n:Ball)=>mode?!!selected&&!n.space&&n.hub!==selected.hub&&!neighbors.has(n.id):!term||n.name.toLowerCase().includes(term)
- function row(n:Ball){return <button key={n.id} disabled={busy} onClick={()=>mode?connect(n.id,true):choose(n,true)}><i style={{background:n.color}}/>{n.name}{!n.space&&<small>{spaces.get(n.hub)?.name}</small>}</button>}
+ function row(n:Ball){return <button key={n.id} disabled={busy} onClick={()=>mode?connect(n.id,true):choose(n,true)}><i style={{background:n.color}}/>{n.name}{n.space&&<small>{n.degree} {n.degree===1?'note':'notes'}</small>}{!n.space&&<small>{spaces.get(n.hub)?.name}</small>}</button>}
  return <section className="atlas">
  <header><button title="Back to workspace" onClick={p.back}><ArrowLeft size={17}/></button><strong>Global knowledge graph</strong><small>{data.spaces.length} workspaces · {data.notes.length} notes</small>
- <button title="Zoom out" onClick={()=>graph.current?.zoom((graph.current?.zoom()??1)*.8,250)}><Minus size={16}/></button>
- <button title="Zoom in" onClick={()=>graph.current?.zoom((graph.current?.zoom()??1)*1.25,250)}><Plus size={16}/></button>
- <button title="Fit all" onClick={()=>graph.current?.zoomToFit(350,50)}><Maximize size={15}/></button></header>
+ <button title="Zoom out" onClick={()=>graph.current?.zoom((graph.current?.zoom()??1)*.8,duration(250))}><Minus size={16}/></button>
+ <button title="Zoom in" onClick={()=>graph.current?.zoom((graph.current?.zoom()??1)*1.25,duration(250))}><Plus size={16}/></button>
+ <button title="Fit all" onClick={()=>graph.current?.zoomToFit(duration(350),50)}><Maximize size={15}/></button></header>
  <div className="atlas-body"><div ref={host} className="atlas-map">
  {memory.error&&<span className="layout-warning">{memory.error}</span>}
  {size.width>0&&size.height>0&&graphData.nodes.length>0&&<ForceGraph2D<Ball,Edge> ref={graph} graphData={graphData} {...size}
  backgroundColor="rgba(0,0,0,0)" nodeLabel={()=>''} nodeRelSize={2.2}
- nodeVal={n=>n.space?30:2+Math.sqrt(n.degree)*2.2}
+ nodeVal={n=>n.space?(hubRadius(n.degree,1)/2.2)**2:2+Math.sqrt(n.degree)*2.2}
  nodePointerAreaPaint={(n,color,c,k)=>{c.fillStyle=color;c.beginPath();c.arc(n.x??0,n.y??0,radius(n,k)+3/k,0,2*Math.PI);c.fill()}}
  nodeCanvasObject={(n,c,k)=>{
   if(n.x==null||n.y==null)return
   const r=radius(n,k),active=n.id===id,light=document.documentElement.dataset.theme==='light'
   c.save();c.globalAlpha=active||matches(n)?1:.23
   c.beginPath();c.arc(n.x,n.y,r,0,2*Math.PI);c.fillStyle=n.color;c.fill()
+  if(n.space){
+   // Cut a narrow circular groove into the fill. Keep the selection ring outside.
+   const px=r*k
+   c.save()
+   c.beginPath();c.arc(n.x,n.y,r*(px < 5 ? .42 : .67),0,Math.PI*2)
+   c.strokeStyle='#17212a';c.lineWidth=Math.min(r*.36,Math.max(.85,Math.min(1.8,px*.14))/k)
+   c.stroke()
+   c.restore()
+  }
   if(active){c.beginPath();c.arc(n.x,n.y,r+3/k,0,2*Math.PI);c.lineWidth=1.2/k;c.strokeStyle=light?'#4b515b':'#e1dfd9';c.stroke()}
   if(active||n.space||p.prefs.labels==='Always'||(p.prefs.labels==='Auto'&&k>.55)){
    c.font=(active||n.space?'600 ':'400 ')+((parseInt(p.prefs.labelSize,10)+(n.space?2:0))/k)+'px system-ui, sans-serif'
@@ -101,8 +111,8 @@ export default function Atlas(p:Props){
   }
  }}
  onNodeDragEnd={n=>{dragStability.current.end(n);memory.end()}}
- onEngineStop={()=>{dragStability.current.settle();memory.settle();if(fit.current){fit.current=false;graph.current?.zoomToFit(450,54)}}}
- cooldownTicks={300} d3AlphaDecay={.06} enableNodeDrag enableZoomInteraction enablePanInteraction/>}
+ onEngineStop={()=>{dragStability.current.settle();memory.settle();if(fit.current){fit.current=false;graph.current?.zoomToFit(duration(450),54)}}}
+ cooldownTicks={190} d3AlphaDecay={.048} d3VelocityDecay={.45} enableNodeDrag enableZoomInteraction enablePanInteraction/>}
  </div><aside>
  {loading&&<p>Loading graph…</p>}
  {error&&<p role="alert">{error} <button disabled={busy} onClick={()=>{linkMode(false);retry(reload+1)}}>Reload</button></p>}
@@ -115,7 +125,7 @@ export default function Atlas(p:Props){
  <button disabled={busy} onClick={()=>p.open(hub,selected.space?undefined:id)}>Open {selected.space?'workspace':'note'} <ArrowUpRight size={15}/></button>
  {selected.space?<><form onSubmit={e=>{e.preventDefault();if(!title.trim())return;write(async()=>{const n=await p.create(hub,title.trim());set(d=>({...d,notes:[n,...d.notes]}));type('');pick(n.id)})}}>
  <input required maxLength={500} disabled={busy} placeholder="New note title" aria-label="New note title" value={title} onChange={e=>type(e.target.value)}/><button disabled={busy||!title.trim()} title="Add note"><Plus size={16}/></button></form>
- <strong>Notes</strong>{graphData.nodes.filter(n=>!n.space&&n.hub===hub.id).map(row)}</>:<>
+ <strong>Notes · {selected.degree}</strong>{graphData.nodes.filter(n=>!n.space&&n.hub===hub.id).map(row)}</>:<>
  <button disabled={busy} onClick={()=>{linkMode(true);last.current.time=0}}><Link2 size={15}/> Connect note</button>
  <strong>Cross-workspace links · {neighbors.size}</strong>
  {[...neighbors].map(v=>{const n=graphData.index.get(v);return n&&<div className="atlas-pair" key={v}>{row(n)}<button disabled={busy} title="Disconnect notes" onClick={()=>connect(v,false)}><Unlink size={15}/></button></div>})}
