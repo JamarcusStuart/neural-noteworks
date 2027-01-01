@@ -152,11 +152,13 @@ export default function BackendGate({ onWorkspaceLoaded }: Props) {
     }
   }
 
-  async function signInOnServer(){
+  const [pairCode,setPairCode]=useState('')
+  async function signInOnServer(pair=false){
     if(busy)return
     setBusy(true);setError('')
     try{
-      await desktopRequest('sign-in',{method:'browser',remember})
+      await desktopRequest('sign-in',pair?{method:'pair',code:pairCode.trim(),remember}:{method:'browser',remember})
+      setPairCode('')
       if(await reviewRequired())return
       await loadWorkspaces()
     }catch(cause){setError(cause instanceof Error?cause.message:'Server sign-in failed.')}
@@ -310,6 +312,12 @@ export default function BackendGate({ onWorkspaceLoaded }: Props) {
               {' · '}
               <a style={{color:'var(--app-accent, currentColor)'}} href="/legal-v1.html#privacy" target="_blank" rel="noopener noreferrer">Privacy Notice</a>
             </p>
+            <div className="backend-gate-form" style={{marginBottom:18}}>
+              <a href={desktop.server+'/api/auth/desktop'} target="_blank" rel="noopener noreferrer" style={{color:'var(--app-accent, #62dcca)'}}>Connect in your browser · Google ↗</a>
+              <small>Sign in there, then generate a one-time code for this computer.</small>
+              <input aria-label="Desktop code" type="password" autoComplete="off" placeholder="Paste desktop code" value={pairCode} onChange={e=>setPairCode(e.target.value)} disabled={busy}/>
+              <button type="button" className="primary-button backend-gate-submit" disabled={busy||pairCode.trim().length!==43} onClick={()=>void signInOnServer(true)}>Connect desktop</button>
+            </div>
             <form onSubmit={handleLogin} className="backend-gate-form">
               <label className="field-label" htmlFor="backend-email">EMAIL</label>
               <input
@@ -337,7 +345,7 @@ export default function BackendGate({ onWorkspaceLoaded }: Props) {
                 <LogIn size={16} /> {busy ? 'Signing in…' : 'Sign in'}
               </button>
             </form>
-            {desktop.browserSignIn&&<button className="ds-secondary-signin" type="button" disabled={busy} onClick={()=>void signInOnServer()}>Sign in on the server website</button>}
+            {desktop.browserSignIn&&<button className="ds-secondary-signin" type="button" disabled={busy} onClick={()=>void signInOnServer()}>Legacy password window</button>}
           </>
         ) : (
           <>

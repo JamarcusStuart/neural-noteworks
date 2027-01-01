@@ -90,7 +90,7 @@ export class DesktopController {
       requireThat(this.config.mode==='server'&&this.remote&&!this.switching&&!this.importing,'Connect to a server first',409)
       const data=await req.json()
       requireThat(this.config.mode==='server'&&this.remote&&!this.switching&&!this.importing,'Storage location changed',409)
-      requireThat(data.method==='password'||data.method==='browser','Invalid login method')
+      requireThat(data.method==='pair'||data.method==='password'||data.method==='browser','Invalid login method')
       if(data.method==='browser')requireThat(this.browserSignIn,'Server sign-in window is not available',503)
       this.writes++
       try{

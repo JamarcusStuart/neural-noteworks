@@ -26,7 +26,12 @@ export class RemoteClient{
     // Never let a newly submitted password accidentally authenticate as the old session.
     this.reset()
     try{
-      if(adopt){
+      if(credentials?.method==='pair'){
+        const code=String(credentials.code??'').trim()
+        requireThat(/^[A-Za-z0-9_-]{43}$/.test(code),'Paste the complete desktop code.')
+        const res=await this.request('/api/auth/desktop/exchange',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code})})
+        if(!res.ok)throw new ApiError(res.status,res.status===404?'Install the desktop connection update on this server.':res.status===429?'Too many attempts. Wait before retrying.':'Code expired or invalid. Generate a new code in your browser.')
+      }else if(adopt){
         const value=await adopt(this.origin)
         requireThat(/^[0-9a-f]{64}$/.test(value||''),'Server sign-in was cancelled',409)
         this.token=value
@@ -58,7 +63,7 @@ export class RemoteClient{
       const r=await this.fetchImpl(url,{method,headers:h,body,signal:signal?AbortSignal.any([signal,AbortSignal.timeout(30000)]):AbortSignal.timeout(30000),redirect:'error'})
       if(epoch!==this.epoch)throw new ApiError(409,'Server session changed')
       // Only accept the application's precisely formatted session cookie.
-      if(url.pathname==='/api/auth/login'||url.pathname==='/api/auth/logout'||url.pathname==='/api/auth/me'){
+      if(url.pathname==='/api/auth/desktop/exchange'||url.pathname==='/api/auth/login'||url.pathname==='/api/auth/logout'||url.pathname==='/api/auth/me'){
         for(const line of r.headers.getSetCookie()){
           const match=/^neural_session=([0-9a-f]{64})(?:;|$)/.exec(line)
           if(match)this.token=match[1]

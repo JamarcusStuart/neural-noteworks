@@ -1,6 +1,6 @@
-# Neural Noteworks Desktop — 0.3.0 preview
+# Neural Noteworks Desktop — 0.4.0 preview
 
-A standalone Electron app using the Neural Noteworks editor, graph, calendar, collections and Study Sparks. Arch Linux is the first supported target. The source is Apache-2.0 licensed.
+A standalone Electron app using the Neural Noteworks editor, graph, calendar, collections and Study Sparks. Windows x64 and Arch Linux preview. See CONNECT.txt for browser pairing and installation. The source is Apache-2.0 licensed.
 
 ## Install or update on Arch Linux
 
