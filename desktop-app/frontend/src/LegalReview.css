@@ -1,0 +1,12 @@
+.backend-gate.nn-review {display:flex;overflow:auto;align-items:flex-start;justify-content:center;height:100dvh;box-sizing:border-box}
+.nn-review .backend-gate-card {width:min(100%,640px);margin:auto;flex-shrink:0;font-size:14px;line-height:1.5}
+.nn-review-brand,.nn-review-actions,.nn-review label {display:flex;align-items:center;gap:10px}
+.nn-review-brand {margin-bottom:18px;font-weight:600}
+.nn-review iframe {display:block;width:100%;height:clamp(180px,36dvh,450px);border:1px solid var(--border);border-radius:6px;box-sizing:border-box}
+.nn-review a {display:inline-block;color:var(--app-accent);margin:10px 0;font-size:13px}
+.nn-review label {align-items:flex-start;cursor:pointer;padding:6px 0}
+.nn-review label input {flex:none;width:16px;height:16px;margin:2px 0;accent-color:var(--app-accent)}
+.nn-review-actions {justify-content:space-between;margin-top:18px;flex-wrap:wrap}
+.nn-review-actions button {padding:10px 14px;border-radius:6px}
+.nn-review-actions button:first-child {color:inherit;background:transparent;border:1px solid var(--border)}
+.nn-review-actions button:disabled {opacity:.5;cursor:not-allowed}

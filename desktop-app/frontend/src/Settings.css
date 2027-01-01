@@ -1,0 +1,296 @@
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--app-bg, #050608);
+  color: var(--app-text, #e7edf2);
+}
+
+.settings-heading {
+  padding: 28px 34px 22px;
+  border-bottom: 1px solid rgba(255,255,255,.09);
+  background: var(--app-panel, #090a0e);
+}
+
+.settings-eyebrow,
+.settings-nav-label {
+  color: var(--app-muted, #777f8b);
+  font-size: 9px;
+  letter-spacing: 1.3px;
+  font-weight: 700;
+}
+
+.settings-heading h1 {
+  margin: 8px 0 5px;
+  font-size: 25px;
+  font-weight: 600;
+}
+
+.settings-heading p,
+.settings-section-heading p {
+  margin: 0;
+  color: var(--app-muted, #777f8b);
+  font-size: 11px;
+}
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 22px 12px;
+  border-right: 1px solid rgba(255,255,255,.09);
+  background: var(--app-panel, #090a0e);
+}
+
+.settings-nav-label {
+  padding: 0 9px 12px;
+}
+
+.settings-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--app-muted, #929daf);
+  text-align: left;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.settings-nav-item:hover {
+  color: var(--app-text, #e7edf2);
+  background: rgba(255,255,255,.045);
+}
+
+.settings-nav-item.active {
+  color: var(--app-accent, #80e2f5);
+  background: var(--app-accent-soft, #80e2f522);
+}
+
+.settings-content {
+  width: 100%;
+  max-width: 850px;
+  padding: 27px 32px 50px;
+}
+
+.settings-section-heading {
+  margin-bottom: 20px;
+}
+
+.settings-section-heading h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.settings-card {
+  margin-bottom: 13px;
+  padding: 17px 18px;
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 5px;
+  background: var(--app-panel, #090a0e);
+}
+
+.settings-card h3 {
+  margin: 0 0 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings-description {
+  margin: 0 0 15px;
+  color: var(--app-muted, #777f8b);
+  font-size: 10px;
+}
+
+.settings-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.theme-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--app-text, #e7edf2);
+  text-align: left;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.theme-choice.selected {
+  border-color: var(--app-accent, #80e2f5);
+}
+
+.theme-choice > svg {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  color: var(--app-accent, #80e2f5);
+}
+
+.theme-preview {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 48px;
+  padding: 7px;
+  border: 1px solid;
+  border-radius: 3px;
+}
+
+.theme-preview span:first-child {
+  width: 55%;
+  height: 100%;
+  border-radius: 2px;
+}
+
+.theme-preview span:last-child {
+  width: 5px;
+  height: 55%;
+  border-radius: 2px;
+}
+
+.accent-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.accent-choice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--app-text, #e7edf2);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.accent-choice.selected {
+  border-color: var(--app-accent, #80e2f5);
+}
+
+.accent-choice > span {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+
+.settings-segment {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.settings-segment button {
+  padding: 8px 13px;
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--app-muted, #929daf);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.settings-segment button.selected {
+  color: var(--app-accent, #80e2f5);
+  border-color: var(--app-accent, #80e2f5);
+  background: var(--app-accent-soft, #80e2f522);
+}
+
+.settings-coming-soon {
+  margin-top: 22px;
+}
+
+.settings-coming-soon > span {
+  color: var(--app-muted, #777f8b);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.settings-coming-soon h3 {
+  margin-top: 12px;
+}
+
+@media (max-width: 760px) {
+  .settings-layout {
+    grid-template-columns: 145px minmax(0, 1fr);
+  }
+
+  .settings-heading {
+    padding: 22px 18px;
+  }
+
+  .settings-content {
+    padding: 22px 16px;
+  }
+
+  .settings-choice-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .settings-layout {
+    display: block;
+  }
+
+  .settings-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255,255,255,.09);
+    padding: 12px;
+  }
+
+  .settings-nav-label {
+    width: 100%;
+  }
+
+  .settings-nav-item {
+    width: auto;
+  }
+}
+
+.settings-page .preference-list { padding:0 18px; border-color:var(--border) }
+.preference-row { display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 0;flex-wrap:wrap }
+.preference-row+.preference-row {border-top:1px solid var(--border)}
+.preference-row strong {font-size:13px;font-weight:500}
+.preference-row .settings-segment button {font-size:12px;border-color:var(--border);transition:background .14s ease}
+.preference-row .settings-segment button:hover {background:var(--app-accent-soft)}
+.preference-row .settings-segment button.selected {color:var(--text);border-color:var(--app-accent)}
+.pref-hint {color:var(--muted);font-size:12px;line-height:1.6}
+.app-shell .note-page-editor .tiptap.ProseMirror {font-family:var(--reading-font,inherit);line-height:var(--reading-spacing,1.75)}
+html[data-motion="Reduced"] .app-shell * {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+
+.personal-settings {font-size:13px;overflow-wrap:anywhere}
+.personal-settings form.settings-card {display:grid;gap:17px;margin-top:18px;border-color:var(--border)}
+.personal-settings label {display:grid;gap:8px}
+.personal-settings input {font:inherit;color:var(--text);background:var(--panel-soft);border:1px solid var(--border);padding:10px;border-radius:6px;min-width:0;width:100%;box-sizing:border-box}
+.personal-settings input:focus-visible {outline:2px solid var(--app-accent)}
+.personal-settings .settings-segment button {font-size:12px;border-color:var(--border)}
+.personal-settings .settings-segment button.selected {color:var(--text);border-color:var(--app-accent)}
+.layout-warning {position:absolute;bottom:12px;left:12px;z-index:8;background:var(--panel);color:var(--text);padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:12px}

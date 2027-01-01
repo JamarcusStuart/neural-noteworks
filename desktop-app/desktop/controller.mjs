@@ -1,0 +1,111 @@
+import path from 'node:path'
+import {LocalLibrary} from './local.mjs'
+import {RemoteClient,Mirror,originOf,listBackups,restoreBackup} from './server.mjs'
+import {ApiError,requireThat,json,readJSON,writeJSON,ensure} from './storage.mjs'
+
+export class DesktopController {
+  constructor({root,configFile,fetchImpl=fetch,reveal=()=>{},normalizePhoto,savePDF,mirrorPause=1200}){
+    this.root=root;ensure(root)
+    this.configFile=configFile;this.fetchImpl=fetchImpl;this.reveal=reveal;this.savePDF=savePDF;this.mirrorPause=mirrorPause
+    this.config=readJSON(configFile,{mode:'local',server:'',redundant:false})
+    this.local=new LocalLibrary(path.join(root,'local'),{normalizePhoto})
+    this.backupRoot=path.join(root,'server-backups');ensure(this.backupRoot)
+    this.remote=null;this.mirror=null;this.timer=null;this.writes=0;this.switching=false
+    if(this.config.server)this.setRemote(this.config.server)
+  }
+  setRemote(origin){
+    this.remote?.reset()
+    this.remote=origin?new RemoteClient(origin,this.fetchImpl):null
+    this.mirror=this.remote?new Mirror(this.backupRoot,this.remote,{pause:this.mirrorPause}):null
+  }
+  schedule(delay=15000){
+    if(this.config.mode!=='server'||!this.config.redundant||!this.remote?.token)return
+    if(this.timer)clearTimeout(this.timer)
+    this.timer=setTimeout(()=>{this.timer=null;void this.backup().catch(()=>{})},delay)
+    this.timer.unref?.()
+  }
+  async backup(){
+    if(this.config.mode!=='server'||!this.config.redundant||!this.remote?.token)throw new ApiError(409,'Sign in to the server and enable redundant notes first.')
+    const mirror=this.mirror
+    try{return await mirror.run()}finally{if(mirror===this.mirror)this.schedule(300000)}
+  }
+  status(){
+    const backups=listBackups(this.backupRoot).map(({key,server,completedAt,notes,workspaces})=>({key,server,completedAt,notes,workspaces:workspaces.length}))
+    return {...this.config,root:this.root,signedIn:!!this.remote?.token,backup:this.mirror?.status??{state:'idle',last:null,error:''},backups}
+  }
+  async dispatch(req){
+    try{
+      const u=new URL(req.url)
+      if(u.pathname.startsWith('/desktop/'))return await this.desktop(req,u.pathname)
+      if(!u.pathname.startsWith('/api/'))return json({error:'Not found'},404)
+      if(this.switching)return json({error:'Changing storage location. Please wait.'},409)
+      if(this.config.mode==='local')return await this.local.handle(req)
+      requireThat(this.remote,'No server configured',409)
+      const remote=this.remote,mirror=this.mirror,mutating=!['GET','HEAD'].includes(req.method)
+      if(mutating)this.writes++
+      try{
+        const r=await remote.proxy(req)
+        if(remote===this.remote&&r.ok&&this.config.redundant){
+          // Store a write-through JSON copy of each server-acknowledged note immediately.
+          if(mutating&&/^\/api\/workspaces\/[^/]+\/notes(?:\/[^/]+)?$/.test(u.pathname)&&['POST','PATCH'].includes(req.method)){
+            try{
+              if(!remote.account){const me=await remote.get('/api/auth/me');remote.account=me.userId}
+              const v=await r.clone().json();if(v.note)await mirror.capture(v.note)
+            }catch(e){mirror.report('failed',{error:'Server saved the note, but the local redundant copy failed. '+e.message})}
+          }
+          if(u.pathname==='/api/auth/me'||u.pathname==='/api/auth/login')this.schedule(1000)
+          else if(mutating&&!['/api/sparks','/api/layout','/api/auth/logout'].includes(u.pathname))this.schedule()
+        }
+        return r
+      }finally{if(mutating)this.writes--}
+    }catch(e){return json({error:e instanceof ApiError?e.message:'Could not complete the request. Check your connection or local storage.'},e.status||503)}
+  }
+  async desktop(req,p){
+    if(p==='/desktop/status'&&req.method==='GET')return json(this.status())
+    requireThat(req.method==='POST','Use POST',405)
+    if(p==='/desktop/reveal'){const result=await this.reveal(this.root);requireThat(!result,'Could not open Documents folder',500);return json({ok:true})}
+    if(p==='/desktop/pdf'){
+      requireThat(this.savePDF,'Desktop PDF printing is unavailable',503)
+      const {html,title}=await req.json()
+      requireThat(typeof title==='string'&&title.length<=120&&typeof html==='string'&&Buffer.byteLength(html)<=40*1024*1024,'PDF document is too large',413)
+      return json(await this.savePDF({html,title}))
+    }
+    if(p==='/desktop/config'){
+      requireThat(!this.switching&&!this.writes,'Finish the current save first',409)
+      const body=await req.json();requireThat(['local','server'].includes(body.mode)&&typeof body.redundant==='boolean','Invalid storage settings')
+      this.switching=true
+      try{
+        await this.local.queue
+        const server=body.server?.trim()?originOf(body.server):''
+        if(body.mode==='server'){
+          requireThat(server,'Enter a server address')
+          if(server!==this.config.server||this.config.mode!=='server'){
+            const remote=new RemoteClient(server,this.fetchImpl),health=await remote.get('/api/health')
+            requireThat(health.status==='ok'&&health.database==='connected','Server health check failed',502)
+          }
+        }
+        const changed=body.mode!==this.config.mode||server!==this.config.server
+        const reload=changed||body.redundant!==this.config.redundant
+        const next={mode:body.mode,server,redundant:body.redundant}
+        writeJSON(this.configFile,next);this.config=next
+        if(this.timer)clearTimeout(this.timer);this.timer=null
+        if(changed||!this.remote&&server)this.setRemote(server)
+        if(body.redundant&&body.mode==='server')this.schedule(1000)
+        return json({reload,status:this.status()})
+      }finally{this.switching=false}
+    }
+    if(p==='/desktop/backup'){
+      requireThat(this.config.mode==='server'&&this.config.redundant&&this.remote?.token,'Enable redundant notes and sign in first',409)
+      void this.backup().catch(()=>{});return json(this.status(),202)
+    }
+    if(p==='/desktop/restore'){
+      requireThat(this.config.mode==='local','Switch to local storage before restoring a backup',409)
+      const {key}=await req.json()
+      requireThat(!this.switching,'Another operation is running',409)
+      this.switching=true
+      try{await this.local.queue;return json(restoreBackup(this.local,this.backupRoot,key))}
+      finally{this.switching=false}
+    }
+    return json({error:'Not found'},404)
+  }
+}
