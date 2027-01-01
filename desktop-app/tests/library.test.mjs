@@ -1,3 +1,4 @@
+import {testRenderer} from './pdf-fixture.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -15,7 +16,7 @@ async function result(lib,route,method,body,status=200){
 }
 test('offline workspace, note, media, collections, graph, calendar, persistence and safe deletion',async t=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'noteworks-test-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
- let lib=new LocalLibrary(root)
+ let lib=new LocalLibrary(root,{renderPDF:testRenderer})
  assert.equal((await result(lib,'/api/auth/me')).authenticated,true)
  const w=(await result(lib,'/api/workspaces','POST',{name:'Local'},201)).workspace
  const w2=(await result(lib,'/api/workspaces','POST',{name:'Other'},201)).workspace
@@ -24,10 +25,10 @@ test('offline workspace, note, media, collections, graph, calendar, persistence 
  const n=(await result(lib,base+'/notes','POST',{title:'A',folderId:folder.id,content:payload('x'.repeat(50))},201)).note
  const n2=(await result(lib,base+'/notes','POST',{title:'B'},201)).note
  const n3=(await result(lib,other+'/notes','POST',{title:'C'},201)).note
- const file=path.join(root,'workspaces',w.id,'notes',n.id+'.json')
+ const file=path.join(root,'workspaces','Local','notes','Class','A.pdf')
  assert(fs.existsSync(file))
  for(let i=0;i<20;i++)await result(lib,base+'/notes/'+n.id,'PATCH',{content:payload('edited '+i)})
- assert.equal(fs.readdirSync(path.dirname(file)).length,2)
+ assert.equal(fs.readdirSync(path.dirname(file)).length,1)
  const form=new FormData();form.append('file',new Blob([png],{type:'image/png'}),'test.png')
  const img=await request(lib,base+'/notes/'+n.id+'/attachments','POST',form)
  assert.equal(img.status,201);const {attachment}=await img.json()
@@ -49,7 +50,7 @@ test('offline workspace, note, media, collections, graph, calendar, persistence 
  await result(lib,base+'/notes/'+n.id,'PATCH',{content:payload('x'.repeat(100))})
  const game=await result(lib,'/api/sparks','POST',{kind:'sync'});assert.equal(game.tiers.length,35);assert.equal(game.items.find(x=>x.id===n.id).base,2)
  // Recreate process; no in-memory state used to restore data.
- lib=new LocalLibrary(root)
+ lib=new LocalLibrary(root,{renderPDF:testRenderer})
  assert.equal((await result(lib,base+'/notes')).notes.find(x=>x.id===n.id).content.content[0].content[0].text,'x'.repeat(100))
  assert.equal((await result(lib,base+'/organizer')).groups[0].members[0],n.id)
  assert.equal((await result(lib,'/api/calendar?from=2026-12-01')).events[0].title,'Study')

@@ -1,3 +1,5 @@
+import {readNotePDF} from '../desktop/pdf.mjs'
+import {testRenderer} from './pdf-fixture.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -32,7 +34,7 @@ test('HTTPS proxy origin, auth isolation, backup, failed refresh, restore and lo
    if(p==='/api/auth/logout')return json({authenticated:false})
    return json({},404)
  }
- const ctl=new DesktopController({root,configFile:path.join(root,'config.json'),fetchImpl:fake,mirrorPause:0})
+ const ctl=new DesktopController({root,configFile:path.join(root,'config.json'),fetchImpl:fake,mirrorPause:0,renderPDF:testRenderer})
  function req(route,method='GET',data){return ctl.dispatch(new Request('https://desktop.test'+route,{method,headers:data?{'content-type':'application/json'}:{},...(data?{body:JSON.stringify(data)}:{})}))}
  async function get(route,method,data,status=200){const r=await req(route,method,data);assert.equal(r.status,status,await r.clone().text());return r.json()}
  const local=(await get('/api/workspaces','POST',{name:'Private local'},201)).workspace
@@ -42,14 +44,14 @@ test('HTTPS proxy origin, auth isolation, backup, failed refresh, restore and lo
  assert.equal(login.status,200);assert.equal(login.headers.get('set-cookie'),null)
  await get('/api/auth/me')
  await get('/api/workspaces/'+wid+'/notes/'+nid,'PATCH',{title:'Saved remotely'})
- assert.equal(readJSON(path.join(ctl.mirror.accountRoot(userId),'recent-saves',wid,nid+'.json')).title,'Saved remotely')
+ assert.equal((await readNotePDF(path.join(ctl.mirror.accountRoot(userId),'recent-saves',wid,nid,'Saved remotely.pdf'))).title,'Saved remotely')
  await ctl.backup()
  const status=ctl.status()
  assert.equal(status.backup.state,'complete');assert.equal(status.backups[0].notes,1)
  const account=ctl.mirror.accountRoot(userId),index=readJSON(path.join(account,'index.json'))
  const snap=path.join(account,index.snapshot)
- assert.equal(readJSON(path.join(snap,'workspaces',wid,'notes',nid+'.json')).title,'Saved remotely')
- assert.deepEqual(fs.readFileSync(path.join(snap,'workspaces',wid,'media',nid,aid+'.png')),png)
+ assert.equal((await readNotePDF(path.join(snap,'workspaces','Server','notes','Saved remotely.pdf'))).title,'Saved remotely')
+ assert.deepEqual(fs.readFileSync(path.join(snap,'workspaces','Server','.media',nid,aid+'.png')),png)
  assert.equal(mediaReads,1)
  await ctl.backup();assert.equal(mediaReads,1)
  const successful=readJSON(path.join(account,'index.json'))

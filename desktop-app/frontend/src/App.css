@@ -2415,3 +2415,5 @@ html, body, #root {
 .nn-workspace-delete {display:grid;place-items:center;flex:0 0 30px;width:30px;height:34px;color:var(--muted);background:transparent;border:1px solid transparent;border-radius:6px;cursor:pointer;}
 .nn-workspace-delete:hover:not(:disabled),.nn-workspace-delete:focus-visible {color:#e58a83;background:color-mix(in srgb,#e58a83 12%,transparent);border-color:color-mix(in srgb,#e58a83 22%,transparent);}
 .nn-workspace-delete:disabled {opacity:.45;cursor:default;}
+
+.note-open-pdf{display:inline-flex;align-items:center;gap:5px;color:var(--text);background:var(--panel-soft);border:1px solid var(--border);border-radius:6px;padding:5px 9px;font-size:11px;cursor:pointer;white-space:nowrap}.note-open-pdf:hover{color:var(--app-accent);border-color:var(--app-accent)}

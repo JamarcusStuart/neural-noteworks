@@ -49,7 +49,7 @@ export default function DesktopStorage({prepare}:{prepare?:()=>Promise<boolean>}
  return <div className="ds-settings">
    <div className="ds-heading"><div><h2>Storage &amp; sync</h2><p>Choose where your notes live.</p></div><span className="ds-current"><span/>{status.mode==='local'?'On this device':'Connected server'}</span></div>
    <div className="ds-choices" role="group" aria-label="Storage location">
-     <button type="button" aria-pressed={mode==='local'} onClick={()=>setMode('local')} disabled={busy}><HardDrive size={21}/><span><strong>Local library</strong><small>Work offline. No server or account needed.</small></span>{mode==='local'&&<Check size={17}/>}</button>
+     <button type="button" aria-pressed={mode==='local'} onClick={()=>setMode('local')} disabled={busy}><HardDrive size={21}/><span><strong>Local library</strong><small>Save title-named PDFs. Work offline without an account.</small></span>{mode==='local'&&<Check size={17}/>}</button>
      <button type="button" aria-pressed={mode==='server'} onClick={()=>setMode('server')} disabled={busy}><Server size={21}/><span><strong>Server library</strong><small>Use your existing Neural Noteworks account.</small></span>{mode==='server'&&<Check size={17}/>}</button>
    </div>
    {mode==='server'&&<div className="ds-panel">
@@ -64,7 +64,7 @@ export default function DesktopStorage({prepare}:{prepare?:()=>Promise<boolean>}
    {status.mode==='server'&&status.redundant&&<div className="ds-panel">
      <div className="ds-heading"><div><h3>Local backup</h3><small>{backup.state==='running'?'Backing up '+(backup.notes??0)+' notes…':backup.last?'Last complete '+new Date(backup.last).toLocaleString():'No complete backup this session'}</small></div><button type="button" disabled={busy||backup.state==='running'||!status.signedIn} onClick={()=>void action('backup')}><RefreshCw size={15}/> Back up now</button></div>
      {backup.error&&<p role="alert" className="ds-error">{backup.error}</p>}
-     <small>Saved server note text is also copied immediately. Full backups include existing notes and their media.</small>
+     <small>Saved server notes are copied as PDFs immediately. Full backups include existing notes and their media.</small>
    </div>}
    {status.mode==='local'&&status.backups.length>0&&<section className="ds-panel"><h3>Restore server backup</h3><small>Create independent local copies. The server and its backup remain unchanged.</small>{status.backups.map(item=><div className="ds-backup-row" key={item.key}><div><strong>{item.server}</strong><small>{item.notes} notes · {item.workspaces} workspaces · {new Date(item.completedAt).toLocaleString()}</small></div><button disabled={busy} type="button" onClick={()=>{if(confirm('Copy this backup into new local workspaces? Existing local notes are kept.'))void action('restore',{key:item.key})}}><ArrowDownToLine size={15}/> Restore copy</button></div>)}</section>}
    {error&&<p role="alert" className="ds-error"><AlertCircle size={15}/>{error}</p>}

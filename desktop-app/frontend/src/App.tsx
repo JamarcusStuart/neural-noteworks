@@ -1358,6 +1358,12 @@ function WorkspaceSession({ initialWorkspace, onSwitch, onResetSession }: {
                       <div className="note-page-heading">
                         <div className="note-page-actions">
                           <CollectionMenu key={selectedNode.id} id={selectedNode.id} name={selectedNode.name} path={'/api/workspaces/'+workspaceId+'/organizer'} request={apiRequest} run={fn=>trackOperation(fn)()}/>
+                          {desktop.mode==='local'&&<button type="button" className="note-open-pdf" title="Open saved PDF in your default PDF viewer" onClick={async()=>{
+                            try{
+                              if(hasActiveMediaUploads()||!await saves.flushBeforeSwitch())throw Error('Finish saving or uploading media before opening the PDF.')
+                              await apiRequest('/desktop/open-note-pdf',{method:'POST',body:JSON.stringify({workspaceId,noteId:selectedNode.id})})
+                            }catch(e){setSaveStatus('error');setSaveError(e instanceof Error?e.message:'Could not open PDF')}
+                          }}><FileText size={14}/> Open PDF</button>}
                           <span className="note-save-button" role="status">
                             {(noteState?.status ?? saveStatus) === 'saving' ? 'Saving…' : (noteState?.status ?? saveStatus) === 'error' ? 'Save failed' : 'Saved'}
                           </span>

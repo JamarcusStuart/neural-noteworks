@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {DesktopController} from './controller.mjs'
-import {atomic,uuid} from './storage.mjs'
+import {atomic,uuid,ApiError} from './storage.mjs'
 const here=path.dirname(fileURLToPath(import.meta.url))
 const dist=path.resolve(here,'../frontend/dist')
 const ORIGIN='noteworks://app'
@@ -11,7 +11,7 @@ protocol.registerSchemesAsPrivileged([{scheme:'noteworks',privileges:{standard:t
 app.setName('Neural Noteworks')
 const gotLock=app.requestSingleInstanceLock()
 if(!gotLock)app.quit()
-let win,controller
+let win,controller,printWindow
 const printPages=new Map(),protectedContents=new WeakSet()
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.woff2':'font/woff2','.json':'application/json'}
 const CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob: about:; object-src 'none'; base-uri 'none'; form-action 'self'"
@@ -42,17 +42,29 @@ function protect(contents){
   contents.on('will-attach-webview',e=>e.preventDefault())
   // Existing editor prevents unload while autosaves/uploads are in flight. Honor it.
 }
+// Serialize the native renderer so a background backup cannot start dozens of
+// Chromium windows while a local note is being saved.
+let printQueue=Promise.resolve()
+function renderPDF(html){
+  const task=printQueue.then(async()=>{
+    const id=uuid(),route='/print/'+id
+    if(!printWindow||printWindow.isDestroyed())printWindow=new BrowserWindow({show:false,webPreferences:{sandbox:true,nodeIntegration:false,contextIsolation:true,javascript:false,webSecurity:true}})
+    const print=printWindow
+    printPages.set(route,html)
+    try{
+      await print.loadURL(ORIGIN+route)
+      return await print.webContents.printToPDF({printBackground:true,preferCSSPageSize:true})
+    }finally{printPages.delete(route)}
+  })
+  printQueue=task.catch(()=>{});return task
+}
 async function savePDF({html,title}){
   const result=await dialog.showSaveDialog(win,{title:'Export note as PDF',defaultPath:path.join(app.getPath('documents'),(title.replace(/[\\/:*?"<>|]/g,'-')||'Note')+'.pdf'),filters:[{name:'PDF document',extensions:['pdf']}]})
   if(result.canceled||!result.filePath)return {cancelled:true}
-  const id=uuid(),route='/print/'+id
-  const print=new BrowserWindow({show:false,webPreferences:{sandbox:true,nodeIntegration:false,contextIsolation:true,javascript:false,webSecurity:true}})
-  printPages.set(route,html)
-  try{
-    await print.loadURL(ORIGIN+route)
-    const pdf=await print.webContents.printToPDF({printBackground:true,preferCSSPageSize:true})
-    atomic(result.filePath,pdf);return {cancelled:false}
-  }finally{printPages.delete(route);if(!print.isDestroyed())print.destroy()}
+  const library=path.resolve(app.getPath('documents'),'noteworking'),target=path.resolve(result.filePath)
+  // Do not let an ordinary export overwrite a managed PDF and its editable source.
+  if(target===library||target.startsWith(library+path.sep))throw new ApiError(400,'Choose an export location outside Documents/noteworking.')
+  atomic(target,await renderPDF(html));return {cancelled:false}
 }
 function createWindow(){
   win=new BrowserWindow({width:1440,height:900,minWidth:880,minHeight:640,backgroundColor:'#242426',show:false,autoHideMenuBar:true,
@@ -60,7 +72,7 @@ function createWindow(){
     webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,spellcheck:true,backgroundThrottling:true}})
   protect(win.webContents)
   win.once('ready-to-show',()=>win.show())
-  win.on('closed',()=>{win=null})
+  win.on('closed',()=>{win=null;if(printWindow&&!printWindow.isDestroyed())printWindow.destroy();printWindow=null;if(process.platform!=='darwin')app.quit()})
   void win.loadURL(ORIGIN+'/')
 }
 if(gotLock){
@@ -68,7 +80,7 @@ if(gotLock){
  app.whenReady().then(()=>{
   if(!fs.existsSync(path.join(dist,'index.html')))throw Error('Build the frontend first.')
   const root=path.join(app.getPath('documents'),'noteworking')
-  controller=new DesktopController({root,configFile:path.join(app.getPath('userData'),'desktop-storage.json'),reveal:p=>shell.openPath(p),savePDF,
+  controller=new DesktopController({root,configFile:path.join(app.getPath('userData'),'desktop-storage.json'),reveal:p=>shell.openPath(p),savePDF,renderPDF,
     normalizePhoto:bytes=>{
       const im=nativeImage.createFromBuffer(bytes)
       if(im.isEmpty())throw Error('Invalid image')

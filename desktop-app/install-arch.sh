@@ -21,7 +21,13 @@ mkdir -p "$data/applications" "$HOME/.local/bin"
 stage=$(mktemp -d "$data/.neural-noteworks-install.XXXXXXXX")
 old=""
 trap 'rm -rf -- "$stage"; if [[ -n "$old" && ! -e "$app" ]]; then mv -- "$old" "$app"; fi' EXIT
-cp -a desktop package.json LICENSE "$stage/"
+cp -a desktop package.json package-lock.json LICENSE "$stage/"
+if [[ -d runtime-deps/node_modules ]]; then
+  cp -a runtime-deps/node_modules "$stage/"
+else
+  command -v npm >/dev/null || { echo 'Install npm to prepare PDF runtime dependencies.'; exit 1; }
+  (cd "$stage" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund)
+fi
 mkdir "$stage/frontend"
 cp -a frontend/dist "$stage/frontend/"
 if [[ -e "$app" ]]; then

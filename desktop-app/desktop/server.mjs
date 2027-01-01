@@ -1,6 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
+import {makeNotePDF,readNotePDF} from './pdf.mjs'
+import {availableName,safeNotePath,folderNames,cleanName} from './libraryPaths.mjs'
 import {atomic,writeJSON,ensure,readJSON,isId,requireThat,ApiError,json,formats,sniff,mediaRefs,stamp,uuid} from './storage.mjs'
 
 export function originOf(raw){
@@ -68,9 +70,22 @@ export class RemoteClient{
   }
 }
 const hash=v=>createHash('sha256').update(v).digest('hex').slice(0,24)
+function backupWorkspace(root,space){
+ const name=space.directory??space.id
+ requireThat(typeof name==='string'&&name===path.basename(name)&&name!=='.'&&name!=='..'&&!name.includes('\\'),'Invalid backup workspace directory',500)
+ return path.join(root,'workspaces',name)
+}
+const backupMedia=(dir,id)=>fs.existsSync(path.join(dir,'.media',id))?path.join(dir,'.media',id):path.join(dir,'media',id)
+async function readBackupNote(dir,w,id){
+ const n=w.noteFiles?.[id]?await readNotePDF(safeNotePath(dir,w.noteFiles[id])):readJSON(path.join(dir,'notes',id+'.json'))
+ requireThat(n.id===id&&n.workspaceId===w.id,'Invalid backup note',500);return n
+}
+function recentDir(root,wid,nid){return path.join(root,'recent-saves',wid,nid)}
+function recentFile(dir){return fs.existsSync(dir)?fs.readdirSync(dir).filter(n=>n.endsWith('.pdf')).map(n=>path.join(dir,n))[0]:undefined}
+
 export class Mirror {
-  constructor(root,remote,{pause=1200,onStatus=()=>{}}={}){
-    this.root=root;this.remote=remote;this.pause=pause;this.onStatus=onStatus;this.running=null;this.status={state:'idle',last:null,error:''}
+  constructor(root,remote,{pause=1200,onStatus=()=>{},renderPDF}={}){
+    this.root=root;this.remote=remote;this.renderPDF=renderPDF;this.captures=new Set();this.pause=pause;this.onStatus=onStatus;this.running=null;this.status={state:'idle',last:null,error:''}
   }
   report(state,fields={}){this.status={...this.status,...fields,state};this.onStatus(this.status)}
   accountRoot(account){requireThat(isId(account));return path.join(this.root,hash(this.remote.origin),account)}
@@ -104,16 +119,19 @@ export class Mirror {
     for(const workspace of result.workspaces){
       requireThat(isId(workspace.id),'Invalid server workspace ID',502)
       const base='/api/workspaces/'+workspace.id
-      const wdir=path.join(root,'workspaces',workspace.id)
+      const directory=availableName(path.join(root,'workspaces'),workspace.name),wdir=path.join(root,'workspaces',directory)
+      const prevSpace=previous.workspaces?.find(w=>w.id===workspace.id)
+      const prevW=previousDir&&prevSpace?backupWorkspace(previousDir,prevSpace):null
+      const prevMeta=prevW?readJSON(path.join(prevW,'workspace.json'),null):null
       const {folders}=await get(base+'/folders'),{links}=await get(base+'/links'),{notes}=await get(base+'/notes')
       const organizer=await get(base+'/organizer')
       requireThat(Array.isArray(folders)&&Array.isArray(links)&&Array.isArray(notes),'Invalid server workspace',502)
-      const activeNotes=[]
+      const activeNotes=[],noteFiles={},folderPath=folderNames({...workspace,folders,organizer})
       for(const note of notes){
         check();requireThat(isId(note.id)&&note.workspaceId===workspace.id,'Invalid server note ID',502)
         for(const attachment of mediaRefs(note.content)){
-          const target=path.join(wdir,'media',note.id)
-          const candidates=[previousDir&&path.join(previousDir,'workspaces',workspace.id,'media',note.id),path.join(accountRoot,'recent-saves',workspace.id,note.id+'-media')].filter(Boolean)
+          const target=path.join(wdir,'.media',note.id)
+          const candidates=[prevW&&backupMedia(prevW,note.id),path.join(recentDir(accountRoot,workspace.id,note.id),'.media'),path.join(accountRoot,'recent-saves',workspace.id,note.id+'-media')].filter(Boolean)
           const previousMedia=candidates.find(base=>Object.values(formats).some(ext=>fs.existsSync(path.join(base,attachment+'.'+ext))))
           const oldExt=previousMedia&&Object.values(formats).find(ext=>fs.existsSync(path.join(previousMedia,attachment+'.'+ext)))
           if(oldExt){ensure(target);try{fs.linkSync(path.join(previousMedia,attachment+'.'+oldExt),path.join(target,attachment+'.'+oldExt));continue}catch(e){if(e.code==='EEXIST')continue}}
@@ -127,10 +145,17 @@ export class Mirror {
           atomic(path.join(target,attachment+'.'+formats[type]),bytes)
           await delay()
         }
-        writeJSON(path.join(wdir,'notes',note.id+'.json'),note);activeNotes.push(note.id);count++
+        const folder=folderPath(note.folderId),relative=folder+'/'+availableName(path.join(wdir,...folder.split('/')),note.title,'.pdf')
+        const target=safeNotePath(wdir,relative)
+        let reused=false
+        if(prevW&&prevMeta?.noteFiles?.[note.id]){
+          try{const source=safeNotePath(prevW,prevMeta.noteFiles[note.id]);if(JSON.stringify(await readNotePDF(source))===JSON.stringify(note)){fs.linkSync(source,target);reused=true}}catch{}
+        }
+        if(!reused)atomic(target,await makeNotePDF(note,path.join(wdir,'.media',note.id),this.renderPDF))
+        check();noteFiles[note.id]=relative;activeNotes.push(note.id);count++
       }
-      writeJSON(path.join(wdir,'workspace.json'),{...workspace,folders,links,organizer,activeNotes})
-      workspaces.push({id:workspace.id,name:workspace.name,notes:activeNotes.length})
+      writeJSON(path.join(wdir,'workspace.json'),{...workspace,folders,links,organizer,activeNotes,noteFiles})
+      workspaces.push({id:workspace.id,name:workspace.name,directory,notes:activeNotes.length})
       this.report('running',{notes:count})
     }
     const atlas=await get('/api/atlas')
@@ -141,12 +166,18 @@ export class Mirror {
     writeJSON(indexPath,{server:this.remote.origin,account:me.userId,completedAt,workspaces,notes:count,snapshot})
     writeJSON(path.join(accountRoot,'status.json'),{state:'complete',completedAt})
     for(const space of workspaces){
-      const ws=readJSON(path.join(root,'workspaces',space.id,'workspace.json'))
+      const wdir=backupWorkspace(root,space),ws=readJSON(path.join(wdir,'workspace.json'))
       for(const id of ws.activeNotes){
-        const recent=path.join(accountRoot,'recent-saves',space.id,id+'.json')
+        // Never remove an in-progress write-through backup.
+        if(this.captures.has(id))continue
+        const dir=recentDir(accountRoot,space.id,id),legacy=path.join(accountRoot,'recent-saves',space.id,id+'.json')
         try{
-          const exact=fs.readFileSync(recent).equals(fs.readFileSync(path.join(root,'workspaces',space.id,'notes',id+'.json')))
-          if(exact){fs.unlinkSync(recent);fs.rmSync(path.join(accountRoot,'recent-saves',space.id,id+'-media'),{recursive:true,force:true})}
+          const latest=await readBackupNote(wdir,ws,id)
+          const recent=recentFile(dir)
+          if(recent&&JSON.stringify(await readNotePDF(recent))===JSON.stringify(latest)&&!this.captures.has(id))fs.rmSync(dir,{recursive:true,force:true})
+          if(fs.existsSync(legacy)&&JSON.stringify(readJSON(legacy))===JSON.stringify(latest)&&!this.captures.has(id)){
+            fs.rmSync(legacy);fs.rmSync(path.join(accountRoot,'recent-saves',space.id,id+'-media'),{recursive:true,force:true})
+          }
         }catch{}
       }
     }
@@ -163,25 +194,33 @@ export class Mirror {
   async capture(note){
     requireThat(isId(this.remote.account)&&isId(note.id)&&isId(note.workspaceId),'Could not identify saved note')
     const account=this.remote.account,epoch=this.remote.epoch,root=this.accountRoot(account)
-    const recent=path.join(root,'recent-saves',note.workspaceId)
-    // The text is committed before any network operation. This remains useful even
-    // if an attachment fetch fails or the app is closed during backup.
-    writeJSON(path.join(recent,note.id+'.json'),note)
-    const index=readJSON(path.join(root,'index.json'),null)
-    for(const aid of mediaRefs(note.content)){
-      const target=path.join(recent,note.id+'-media')
-      if(Object.values(formats).some(ext=>fs.existsSync(path.join(target,aid+'.'+ext))))continue
-      const last=index?.snapshot&&/^snapshot-[0-9a-f-]+$/.test(index.snapshot)?path.join(root,index.snapshot,'workspaces',note.workspaceId,'media',note.id):null
-      const ext=last&&Object.values(formats).find(ext=>fs.existsSync(path.join(last,aid+'.'+ext)))
-      if(ext){ensure(target);try{fs.linkSync(path.join(last,aid+'.'+ext),path.join(target,aid+'.'+ext));continue}catch(e){if(e.code==='EEXIST')continue}}
-      const r=await this.remote.request('/api/workspaces/'+note.workspaceId+'/notes/'+note.id+'/attachments/'+aid+'/media')
-      requireThat(this.remote.epoch===epoch&&this.remote.account===account,'Account changed during backup',409)
-      requireThat(r.ok,'One attachment could not be copied',502)
-      const bytes=Buffer.from(await r.arrayBuffer()),type=sniff(bytes)
-      requireThat(type&&bytes.length<=25*1024*1024,'Invalid backup attachment',502)
-      atomic(path.join(target,aid+'.'+formats[type]),bytes)
-    }
+    const recent=recentDir(root,note.workspaceId,note.id),target=path.join(recent,'.media')
+    ensure(recent)
+    this.captures.add(note.id)
+    try{
+      // First write a readable source PDF even if an image is temporarily unavailable.
+      const old=recentFile(recent),name=cleanName(note.title)+'.pdf',dest=path.join(recent,name)
+      atomic(dest,await makeNotePDF(note,target,this.renderPDF,{allowMissing:true}))
+      if(old&&old!==dest&&fs.existsSync(old)&&fs.realpathSync(old)!==fs.realpathSync(dest))fs.rmSync(old,{force:true})
+      const index=readJSON(path.join(root,'index.json'),null)
+      const space=index?.workspaces?.find(w=>w.id===note.workspaceId)
+      const last=index?.snapshot&&space&&/^snapshot-[0-9a-f-]+$/.test(index.snapshot)?backupMedia(backupWorkspace(path.join(root,index.snapshot),space),note.id):null
+      let added=false
+      for(const aid of mediaRefs(note.content)){
+        if(Object.values(formats).some(ext=>fs.existsSync(path.join(target,aid+'.'+ext))))continue
+        const ext=last&&Object.values(formats).find(ext=>fs.existsSync(path.join(last,aid+'.'+ext)))
+        if(ext){ensure(target);try{fs.linkSync(path.join(last,aid+'.'+ext),path.join(target,aid+'.'+ext));added=true;continue}catch(e){if(e.code==='EEXIST')continue}}
+        const r=await this.remote.request('/api/workspaces/'+note.workspaceId+'/notes/'+note.id+'/attachments/'+aid+'/media')
+        requireThat(this.remote.epoch===epoch&&this.remote.account===account,'Account changed during backup',409)
+        requireThat(r.ok,'One attachment could not be copied',502)
+        const bytes=Buffer.from(await r.arrayBuffer()),type=sniff(bytes)
+        requireThat(type&&bytes.length<=25*1024*1024,'Invalid backup attachment',502)
+        atomic(path.join(target,aid+'.'+formats[type]),bytes);added=true
+      }
+      if(added)atomic(dest,await makeNotePDF(note,target,this.renderPDF))
+    }finally{this.captures.delete(note.id)}
   }
+
 }
 export function listBackups(root){
   ensure(root)
@@ -198,7 +237,7 @@ export function listBackups(root){
   return all
 }
 // Import an independent copy. Preserve the backup and assign all-new IDs.
-export function restoreBackup(local,root,key){
+export async function restoreBackup(local,root,key){
   const chosen=listBackups(root).find(b=>b.key===key)
   requireThat(chosen,'No complete backup is available',404)
   const source=path.join(root,chosen.key,chosen.snapshot)
@@ -206,25 +245,25 @@ export function restoreBackup(local,root,key){
   let notes=0
   for(const space of chosen.workspaces){
     requireThat(isId(space.id))
-    const src=path.join(source,'workspaces',space.id),sw=readJSON(path.join(src,'workspace.json'))
+    const src=backupWorkspace(source,space),sw=readJSON(path.join(src,'workspace.json'))
     const w=local.createWorkspace(space.name.slice(0,99)+' (backup)')
-    const o=local.work(w.id),folders=new Map((sw.folders||[]).filter(f=>isId(f.id)).map(f=>[f.id,localId()]))
+    const o=await local.work(w.id),folders=new Map((sw.folders||[]).filter(f=>isId(f.id)).map(f=>[f.id,localId()]))
     workspaceMap.set(space.id,w.id)
     for(const id of sw.activeNotes){
-      requireThat(isId(id));const n=readJSON(path.join(src,'notes',id+'.json')),newId=localId()
+      requireThat(isId(id));const n=await readBackupNote(src,sw,id),newId=localId()
       noteMap.set(id,newId)
       // Attachment IDs can remain unchanged since they are scoped to the new note.
       for(const aid of mediaRefs(n.content)){
-        const from=path.join(src,'media',id),dest=local.mediaDir(o,newId)
+        const from=backupMedia(src,id),dest=local.mediaDir(o,newId)
         for(const ext of Object.values(formats)){
           const p=path.join(from,aid+'.'+ext)
           if(fs.existsSync(p))atomic(path.join(dest,aid+'.'+ext),fs.readFileSync(p))
         }
       }
-      local.saveN(o,{...n,id:newId,workspaceId:w.id,folderId:folders.get(n.folderId)??null});notes++
+      await local.saveN(o,{...n,id:newId,workspaceId:w.id,folderId:folders.get(n.folderId)??null});notes++
     }
     const org=sw.organizer||{stars:[],parents:{},groups:[]}
-    local.saveW(o,{...w,folders:(sw.folders||[]).filter(f=>folders.has(f.id)).map(f=>({...f,id:folders.get(f.id),workspaceId:w.id,parentId:folders.get(f.parentId)??null})),
+    local.rehome(o,{...o.w,folders:(sw.folders||[]).filter(f=>folders.has(f.id)).map(f=>({...f,id:folders.get(f.id),workspaceId:w.id,parentId:folders.get(f.parentId)??null})),
       links:(sw.links||[]).filter(l=>noteMap.has(l.source)&&noteMap.has(l.target)).map(l=>({...l,id:localId(),workspaceId:w.id,source:noteMap.get(l.source),target:noteMap.get(l.target)})),
       organizer:{revision:0,stars:(org.stars||[]).map(id=>noteMap.get(id)).filter(Boolean),parents:Object.fromEntries(Object.entries(org.parents||{}).filter(([a,b])=>folders.has(a)&&folders.has(b)).map(([a,b])=>[folders.get(a),folders.get(b)])),groups:(org.groups||[]).map(g=>({...g,id:localId(),members:g.members.map(id=>noteMap.get(id)).filter(Boolean)}))}})
   }

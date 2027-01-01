@@ -1,14 +1,14 @@
 import path from 'node:path'
 import {LocalLibrary} from './local.mjs'
 import {RemoteClient,Mirror,originOf,listBackups,restoreBackup} from './server.mjs'
-import {ApiError,requireThat,json,readJSON,writeJSON,ensure} from './storage.mjs'
+import {ApiError,requireThat,json,readJSON,writeJSON,ensure,isId} from './storage.mjs'
 
 export class DesktopController {
-  constructor({root,configFile,fetchImpl=fetch,reveal=()=>{},normalizePhoto,savePDF,mirrorPause=1200}){
+  constructor({root,configFile,fetchImpl=fetch,reveal=()=>{},normalizePhoto,savePDF,renderPDF,mirrorPause=1200}){
     this.root=root;ensure(root)
-    this.configFile=configFile;this.fetchImpl=fetchImpl;this.reveal=reveal;this.savePDF=savePDF;this.mirrorPause=mirrorPause
+    this.configFile=configFile;this.fetchImpl=fetchImpl;this.reveal=reveal;this.savePDF=savePDF;this.renderPDF=renderPDF;this.mirrorPause=mirrorPause
     this.config=readJSON(configFile,{mode:'local',server:'',redundant:false})
-    this.local=new LocalLibrary(path.join(root,'local'),{normalizePhoto})
+    this.local=new LocalLibrary(path.join(root,'local'),{normalizePhoto,renderPDF})
     this.backupRoot=path.join(root,'server-backups');ensure(this.backupRoot)
     this.remote=null;this.mirror=null;this.timer=null;this.writes=0;this.switching=false
     if(this.config.server)this.setRemote(this.config.server)
@@ -16,7 +16,7 @@ export class DesktopController {
   setRemote(origin){
     this.remote?.reset()
     this.remote=origin?new RemoteClient(origin,this.fetchImpl):null
-    this.mirror=this.remote?new Mirror(this.backupRoot,this.remote,{pause:this.mirrorPause}):null
+    this.mirror=this.remote?new Mirror(this.backupRoot,this.remote,{pause:this.mirrorPause,renderPDF:this.renderPDF}):null
   }
   schedule(delay=15000){
     if(this.config.mode!=='server'||!this.config.redundant||!this.remote?.token)return
@@ -64,6 +64,20 @@ export class DesktopController {
     if(p==='/desktop/status'&&req.method==='GET')return json(this.status())
     requireThat(req.method==='POST','Use POST',405)
     if(p==='/desktop/reveal'){const result=await this.reveal(this.root);requireThat(!result,'Could not open Documents folder',500);return json({ok:true})}
+    if(p==='/desktop/open-note-pdf'){
+      requireThat(this.config.mode==='local'&&!this.switching,'Open PDF is available for local notes',409)
+      const {workspaceId,noteId}=await req.json()
+      requireThat(isId(workspaceId)&&isId(noteId),'Invalid note ID')
+      const run=this.local.queue.then(async()=>{
+        const o=await this.local.work(workspaceId),n=o.notes.get(noteId)
+        requireThat(n,'Note not found',404)
+        const file=this.local.fileFor(o,n);requireThat(file,'Saved PDF not found',404)
+        const result=await this.reveal(file);requireThat(!result,'Could not open saved PDF',500)
+        return json({ok:true})
+      })
+      this.local.queue=run.catch(()=>{})
+      return run
+    }
     if(p==='/desktop/pdf'){
       requireThat(this.savePDF,'Desktop PDF printing is unavailable',503)
       const {html,title}=await req.json()
@@ -103,7 +117,7 @@ export class DesktopController {
       const {key}=await req.json()
       requireThat(!this.switching,'Another operation is running',409)
       this.switching=true
-      try{await this.local.queue;return json(restoreBackup(this.local,this.backupRoot,key))}
+      try{await this.local.queue;return json(await restoreBackup(this.local,this.backupRoot,key))}
       finally{this.switching=false}
     }
     return json({error:'Not found'},404)

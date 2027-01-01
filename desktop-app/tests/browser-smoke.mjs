@@ -4,11 +4,12 @@ import os from 'node:os'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
+import {testRenderer} from './pdf-fixture.mjs'
 import {DesktopController} from '../desktop/controller.mjs'
 const require=createRequire(import.meta.url)
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright')
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'nn-desktop-browser-'))
-const controller=new DesktopController({root,configFile:path.join(root,'config.json')})
+const controller=new DesktopController({root,configFile:path.join(root,'config.json'),renderPDF:testRenderer})
 const dist=path.resolve('frontend/dist')
 const errors=[]
 const server=http.createServer(async (req,res)=>{
@@ -47,7 +48,7 @@ try{
  await page.locator('.tiptap[contenteditable=true]').click()
  await page.keyboard.type('Persisted offline research from the original rich text editor.')
  await page.waitForTimeout(1500)
- const workspaces=controller.local.all()
+ const workspaces=await controller.local.all()
  assert.equal(workspaces.length,1);assert.equal(workspaces[0].notes.size,1)
  assert(JSON.stringify([...workspaces[0].notes.values()][0].content).includes('Persisted offline research'))
  await page.reload()
