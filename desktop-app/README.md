@@ -1,4 +1,4 @@
-# Neural Noteworks Desktop — 0.2.0 preview
+# Neural Noteworks Desktop — 0.3.0 preview
 
 A standalone Electron app using the Neural Noteworks editor, graph, calendar, collections and Study Sparks. Arch Linux is the first supported target. The source is Apache-2.0 licensed.
 
@@ -43,7 +43,13 @@ The first load converts each legacy UUID-named JSON note into a PDF, commits the
 
 ## Server connection
 
-From **Settings → Storage & sync**, select **Server library** and use the existing Neural Noteworks HTTPS origin with its port if applicable. Apply and sign in. Session credentials are held in memory, and the desktop client rejects invalid TLS and cross-origin redirects. Local and server libraries stay separate. No server schema or deployment changes are necessary.
+From **Settings → Storage & sync**, select **Server library** and use the existing Neural Noteworks HTTPS origin with its port if applicable. Apply and sign in. If the desktop password form is rejected while browser sign-in works, use **Sign in on the server website**. This opens a temporary isolated window displaying the actual server's password sign-in page. The app verifies the resulting session against that server, and closes the temporary window. It does not read your existing browser cookies or save your password. For security the window cannot navigate to other origins, so it is not a Google OAuth flow.
+
+**Remember this device** encrypts the server session token with the operating system's credential storage. On Linux this requires KWallet or libsecret, not the insecure basic_text fallback. A session is scoped to the exact HTTPS origin (including port), revalidated on startup, and expires according to the server's policy. Signing out revokes it and removes its local encrypted copy. When secure storage is unavailable, the session remains memory-only. Invalid TLS and cross-origin redirects are rejected.
+
+**Import local notes** appears on the server workspace selector. Select individual notes or an entire local workspace, review the server account and consent to the upload. Each import creates clearly named new server workspaces; it never overwrites existing server notes or deletes local PDFs. Selected notes retain formatted content, images, supported videos, required folders, explicit collection membership, favorites and connections between selected notes. The importer excludes unrelated notes, smart collection rules, local preferences and account data. It limits each operation to 100 notes and throttles calls. A failed import can leave partial new workspaces; inspect them before retrying. A private metadata receipt under local/.import-receipts records which notes were acknowledged. Afterward, edit the server copies. Local originals do not automatically sync. No server schema or deployment changes are necessary for these desktop features.
+
+Google-only invitations and cross-server Google identity require a separately configured server-side OpenID Connect integration and an external-browser desktop authorization flow. They are not included in this preview; existing email/password accounts continue to work.
 
 **Redundant notes** writes server-acknowledged note content to a PDF and makes complete background snapshots including the graph, folder information and media. Failed or interrupted complete backups leave the previous snapshot intact. An initial recent-saves PDF may show a placeholder until its image downloads. The previous 0.1 JSON snapshot format remains readable for restoration and is replaced by a PDF snapshot upon a successful new backup. Laptop backups are not application-encrypted. To work offline with one, switch to Local library and Restore copy. Local edits do not automatically merge into the server. Server-only friends and admin features require a server and server-version compatibility.
 
@@ -63,4 +69,4 @@ For development using the npm-managed Electron binary, run `npm ci`, `npm run bu
 
 ## Preview validation
 
-Automated integration tests cover migration, editable PDF round trip, title collisions, in-place updates, folder and workspace moves, failed saves, local notes, attachments, graph and collections, server proxy, PDF backup and restoration. Headless Chromium tests verify actual paginated PDFs (Unicode, formatting, chart, image, embedded source) and real frontend autosave/reload. Native launch and live-server authentication still need real Arch laptop validation. Windows and macOS packages are planned, not yet tested.
+Automated integration tests cover migration, editable PDF round trip, title collisions, in-place updates, folder and workspace moves, failed saves, local notes, attachments, graph and collections, server proxy, encrypted session restoration, exact-origin isolation, selected-note import, media remapping, partial failure, PDF backup and restoration. Headless Chromium tests verify actual paginated PDFs (Unicode, formatting, chart, image, embedded source) and real frontend autosave/reload, form autofill, import consent and sign-in navigation using a mock HTTPS API. Native launch and live-server authentication still need real Arch laptop validation. Windows and macOS packages are planned, not yet tested.

@@ -5,11 +5,35 @@ import path from 'node:path'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {testRenderer} from './pdf-fixture.mjs'
+import {uuid,json} from '../desktop/storage.mjs'
 import {DesktopController} from '../desktop/controller.mjs'
 const require=createRequire(import.meta.url)
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright')
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'nn-desktop-browser-'))
-const controller=new DesktopController({root,configFile:path.join(root,'config.json'),renderPDF:testRenderer})
+const origin='https://notes.example.test:1999',token='a'.repeat(64),account=uuid(),spaces=[],notes=[]
+let authCalls=0
+const fake=async(u,o)=>{
+  assert.equal(u.origin,origin)
+  if(u.pathname==='/api/health')return json({status:'ok',database:'connected'})
+  if(u.pathname==='/api/auth/login'){
+    authCalls++
+    assert.deepEqual(JSON.parse(o.body),{email:'browser@example.test',password:' exact password '})
+    return new Response('{"authenticated":true}',{headers:{'content-type':'application/json','set-cookie':'neural_session='+token+'; HttpOnly; Secure; Path=/'}})
+  }
+  if(o.headers.get('cookie')!=='neural_session='+token)return json({error:'Authentication required'},401)
+  const route=u.pathname
+  if(route==='/api/auth/me')return json({authenticated:true,userId:account})
+  if(route==='/api/legal')return json({account,version:'v1',acceptedAt:'2026-01-01T00:00:00Z'})
+  if(route==='/api/personal')return json({email:'browser@example.test'})
+  if(route==='/api/workspaces'){
+    if(o.method==='GET')return json({workspaces:spaces})
+    const workspace={id:uuid(),name:JSON.parse(o.body).name};spaces.push(workspace);return json({workspace},201)
+  }
+  if(route.endsWith('/notes')&&o.method==='POST'){const note={id:uuid(),workspaceId:route.split('/')[3],...JSON.parse(o.body)};notes.push(note);return json({note},201)}
+  if(route==='/api/auth/logout')return json({authenticated:false})
+  return json({},404)
+}
+const controller=new DesktopController({root,configFile:path.join(root,'config.json'),renderPDF:testRenderer,fetchImpl:fake,importPause:0,browserSignIn:async()=>token})
 const dist=path.resolve('frontend/dist')
 const errors=[]
 const server=http.createServer(async (req,res)=>{
@@ -60,7 +84,30 @@ try{
  await page.getByRole('button',{name:'Settings',exact:true}).first().click()
  await page.getByRole('button',{name:'Storage & sync',exact:true}).click()
  await page.getByRole('heading',{name:'Storage & sync'}).waitFor()
+ await page.getByRole('button',{name:/Server library/}).click()
+ await page.getByLabel('Server address').fill(origin)
+ await page.getByRole('button',{name:'Apply storage settings'}).click()
+ await page.getByRole('heading',{name:'Welcome back'}).waitFor()
+ // Simulate a password manager that writes DOM values without React input events.
+ await page.locator('#backend-email').evaluate(el=>{el.value='browser@example.test'})
+ await page.locator('#backend-password').evaluate(el=>{el.value=' exact password '})
+ await page.getByRole('button',{name:'Sign in',exact:true}).click()
+ await page.getByRole('heading',{name:'Select a workspace'}).waitFor()
+ assert.equal(authCalls,1)
+ await page.getByRole('button',{name:/Import local notes/}).click()
+ await page.getByText('Offline note',{exact:true}).waitFor()
+ await page.getByLabel('Offline note',{exact:true}).check()
+ await page.getByLabel('I want to upload these selected notes and their media to this account.').check()
+ await page.getByRole('button',{name:'Import 1 notes'}).click()
+ await page.getByText('Import complete',{exact:true}).waitFor()
+ assert.equal(notes.length,1);assert.equal(notes[0].title,'Offline note')
+ await page.getByRole('button',{name:'Return to workspaces'}).click()
+ await page.getByRole('button',{name:/Desktop research — Imported/}).first().waitFor()
+ await page.getByRole('button',{name:'Sign out',exact:true}).click()
+ await page.getByRole('heading',{name:'Welcome back'}).waitFor()
+ await page.getByRole('button',{name:'Sign in on the server website'}).click()
+ await page.getByRole('heading',{name:'Select a workspace'}).waitFor()
  if(process.env.SCREENSHOT)await page.screenshot({path:process.env.SCREENSHOT})
  assert.equal(errors.length,0,errors.join('\n'))
- console.log('PASS real frontend: offline startup, storage settings, workspace, note editor, autosave, restart, settings')
+ console.log('PASS real frontend: offline startup, autosave, restart, autofill-safe login, consented import, sign-out and server sign-in path')
 }finally{await browser.close();server.close();fs.rmSync(root,{recursive:true,force:true})}

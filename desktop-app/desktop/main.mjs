@@ -1,7 +1,9 @@
-import {app,BrowserWindow,Menu,protocol,shell,nativeImage,session,dialog} from 'electron'
+import {app,BrowserWindow,Menu,protocol,shell,nativeImage,session,dialog,safeStorage} from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {SessionVault} from './sessionVault.mjs'
+import {browserSignIn} from './browserSignIn.mjs'
 import {DesktopController} from './controller.mjs'
 import {atomic,uuid,ApiError} from './storage.mjs'
 const here=path.dirname(fileURLToPath(import.meta.url))
@@ -81,6 +83,7 @@ if(gotLock){
   if(!fs.existsSync(path.join(dist,'index.html')))throw Error('Build the frontend first.')
   const root=path.join(app.getPath('documents'),'noteworking')
   controller=new DesktopController({root,configFile:path.join(app.getPath('userData'),'desktop-storage.json'),reveal:p=>shell.openPath(p),savePDF,renderPDF,
+    vault:new SessionVault(path.join(app.getPath('userData'),'server-sessions'),safeStorage),browserSignIn:origin=>browserSignIn(origin,win),
     normalizePhoto:bytes=>{
       const im=nativeImage.createFromBuffer(bytes)
       if(im.isEmpty())throw Error('Invalid image')
@@ -112,7 +115,7 @@ if(gotLock){
     {role:'windowMenu'}
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(menu))
-  app.on('web-contents-created',(_event,contents)=>protect(contents))
+  app.on('web-contents-created',(_event,contents)=>{if(contents.session===session.defaultSession)protect(contents)})
   createWindow()
   app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)createWindow()})
  }).catch(error=>{console.error('Neural Noteworks failed to start:',error.message);app.exit(1)})

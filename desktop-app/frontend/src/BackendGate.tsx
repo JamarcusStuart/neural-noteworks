@@ -1,5 +1,5 @@
 import Calendar from './Calendar'
-import {GateStorage,useDesktop} from './DesktopStorage'
+import {GateStorage,useDesktop,desktop as desktopRequest,ImportNotes} from './DesktopStorage'
 import {defaults,normalizePreferences,applyPreferences,PreferenceContext} from './theme'
 import {confirmWorkspaceDelete} from './workspaceDelete'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -72,8 +72,7 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
 export default function BackendGate({ onWorkspaceLoaded }: Props) {
   const desktop=useDesktop()
   const [status, setStatus] = useState<'checking' | 'signed-out' | 'workspaces' | 'unavailable'>('checking')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [remember,setRemember]=useState(desktop.canRemember)
   const [workspaces, setWorkspaces] = useState<Workspace[]>([])
   const [workspaceName, setWorkspaceName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -139,12 +138,11 @@ export default function BackendGate({ onWorkspaceLoaded }: Props) {
     setBusy(true)
     setError('')
 
+    const form=event.currentTarget
+    const fields=new FormData(form)
     try {
-      await apiRequest('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
-      })
-      setPassword('')
+      await desktopRequest('sign-in',{method:'password',email:String(fields.get('email')??'').trim(),password:String(fields.get('password')??''),remember})
+      form.reset()
       if(await reviewRequired()) return
       await loadWorkspaces()
     } catch (cause) {
@@ -152,6 +150,25 @@ export default function BackendGate({ onWorkspaceLoaded }: Props) {
     } finally {
       setBusy(false)
     }
+  }
+
+  async function signInOnServer(){
+    if(busy)return
+    setBusy(true);setError('')
+    try{
+      await desktopRequest('sign-in',{method:'browser',remember})
+      if(await reviewRequired())return
+      await loadWorkspaces()
+    }catch(cause){setError(cause instanceof Error?cause.message:'Server sign-in failed.')}
+    finally{setBusy(false)}
+  }
+
+  async function signOut(){
+    if(busy)return
+    setBusy(true);setError('')
+    try{await apiRequest('/api/auth/logout',{method:'POST'});setWorkspaces([]);setStatus('signed-out')}
+    catch(cause){setError(cause instanceof Error?cause.message:'Could not sign out.')}
+    finally{setBusy(false)}
   }
 
   async function deleteWorkspace(workspace: Workspace) {
@@ -286,6 +303,7 @@ export default function BackendGate({ onWorkspaceLoaded }: Props) {
         ) : status === 'signed-out' ? (
           <>
             <h1>Welcome back</h1>
+            <p className="backend-gate-description ds-server-address">{desktop.server}</p>
             <p className="backend-gate-description">Free · Admin invitation only · Ages 13+</p>
             <p className="backend-gate-description">
               <a style={{color:'var(--app-accent, currentColor)'}} href="/legal-v1.html#terms" target="_blank" rel="noopener noreferrer">Terms of Service</a>
@@ -296,28 +314,30 @@ export default function BackendGate({ onWorkspaceLoaded }: Props) {
               <label className="field-label" htmlFor="backend-email">EMAIL</label>
               <input
                 id="backend-email"
+                name="email"
                 type="email"
                 autoComplete="username"
                 required
                 maxLength={254}
-                value={email}
-                onChange={event => setEmail(event.target.value)}
+                disabled={busy}
               />
               <label className="field-label" htmlFor="backend-password">PASSWORD</label>
               <input
                 id="backend-password"
+                name="password"
                 type="password"
                 autoComplete="current-password"
                 required
                 maxLength={128}
-                value={password}
-                onChange={event => setPassword(event.target.value)}
+                disabled={busy}
               />
+              {desktop.canRemember?<label className="ds-remember"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)} disabled={busy}/> Remember this device</label>:<small className="ds-keyring-note">Sign-in is kept only while the app is open. Unlock your system keyring to remember sessions.</small>}
               {error && <p className="backend-gate-error" role="alert">{error}</p>}
               <button className="primary-button backend-gate-submit" type="submit" disabled={busy}>
                 <LogIn size={16} /> {busy ? 'Signing in…' : 'Sign in'}
               </button>
             </form>
+            {desktop.browserSignIn&&<button className="ds-secondary-signin" type="button" disabled={busy} onClick={()=>void signInOnServer()}>Sign in on the server website</button>}
           </>
         ) : (
           <>
@@ -344,6 +364,7 @@ export default function BackendGate({ onWorkspaceLoaded }: Props) {
                 <p className="backend-gate-description">No workspaces yet. Create your first one below.</p>
               )}
             </div>
+            {desktop.mode==='server'&&<ImportNotes disabled={busy} onComplete={loadWorkspaces}/>}
             <form onSubmit={handleCreateWorkspace} className="backend-gate-form backend-create-workspace">
               <label className="field-label" htmlFor="backend-workspace-name">CREATE WORKSPACE</label>
               <input
@@ -360,6 +381,7 @@ export default function BackendGate({ onWorkspaceLoaded }: Props) {
             </form>
           </>
         )}
+        {status==='workspaces'&&desktop.mode==='server'&&<button type="button" className="ds-gate-button" disabled={busy} onClick={()=>void signOut()}>Sign out</button>}
         <GateStorage disabled={busy}/>
       </section>
     </main>

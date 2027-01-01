@@ -1,11 +1,13 @@
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react'
 import {HardDrive,Server,ShieldCheck,FolderOpen,RefreshCw,ArrowDownToLine,Check,AlertCircle,Settings} from 'lucide-react'
 import './DesktopStorage.css'
-type Status={mode:'local'|'server';server:string;redundant:boolean;root:string;signedIn:boolean;backup:{state:string;last:string|null;notes?:number;error:string};backups:{key:string;server:string;completedAt:string;notes:number;workspaces:number}[]}
-const empty:Status={mode:'local',server:'',redundant:false,root:'',signedIn:false,backup:{state:'idle',last:null,error:''},backups:[]}
+type ImportResult={state:'running'|'complete'|'partial';completed:number;total:number;error:string;workspaces:{name:string;id:string|null}[]}
+type ImportList={account:string;email:string;server:string;workspaces:{id:string;name:string;notes:{id:string;title:string;folder:string|null}[]}[]}
+type Status={mode:'local'|'server';server:string;redundant:boolean;root:string;signedIn:boolean;canRemember:boolean;browserSignIn:boolean;importing:boolean;importStatus:ImportResult|null;backup:{state:string;last:string|null;notes?:number;error:string};backups:{key:string;server:string;completedAt:string;notes:number;workspaces:number}[]}
+const empty:Status={mode:'local',server:'',redundant:false,root:'',signedIn:false,canRemember:false,browserSignIn:false,importing:false,importStatus:null,backup:{state:'idle',last:null,error:''},backups:[]}
 const Context=createContext<Status>(empty)
 export const useDesktop=()=>useContext(Context)
-async function desktop<T>(endpoint:string,data?:object):Promise<T>{
+export async function desktop<T>(endpoint:string,data?:object):Promise<T>{
  const response=await fetch('/desktop/'+endpoint,data===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
  const result=await response.json()
  if(!response.ok)throw Error(result.error||'Desktop request failed.')
@@ -76,4 +78,59 @@ export function GateStorage({disabled=false}:{disabled?:boolean}){
  const status=useDesktop()
  return <><button className="ds-gate-button" disabled={disabled} type="button" onClick={()=>setOpen(true)}><Settings size={15}/> {status.mode==='local'?'Local storage':'Server storage'} <span>·</span> Change</button>
  {open&&<div className="ds-overlay" onClick={()=>setOpen(false)}><section className="ds-modal" role="dialog" aria-label="Storage settings" onClick={e=>e.stopPropagation()}><button className="ds-modal-close" onClick={()=>setOpen(false)} type="button" aria-label="Close storage settings">×</button><DesktopStorage/></section></div>}</>
+}
+
+// Server destination is resolved from the verified session, not the local profile.
+export function ImportNotes({disabled,onComplete}:{disabled?:boolean;onComplete:()=>Promise<void>}){
+ const [open,setOpen]=useState(false),[list,setList]=useState<ImportList|null>(null),[selected,setSelected]=useState<Set<string>>(new Set())
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[result,setResult]=useState<ImportResult|null>(null)
+ const [confirmed,setConfirmed]=useState(false)
+ async function show(){
+   setOpen(true);setList(null);setSelected(new Set());setConfirmed(false);setError('');setResult(null)
+   try{setList(await desktop<ImportList>('import-list'))}catch(e){setError(e instanceof Error?e.message:'Could not read local notes.')}
+ }
+ useEffect(()=>{
+   if(!busy)return
+   const timer=setInterval(()=>{void desktop<Status>('status').then(s=>{if(s.importStatus)setResult(s.importStatus)}).catch(()=>{})},600)
+   return()=>clearInterval(timer)
+ },[busy])
+ function toggle(ids:string[],checked:boolean){
+   setConfirmed(false)
+   setSelected(prev=>{const next=new Set(prev);for(const id of ids){if(checked)next.add(id);else next.delete(id)}return next})
+ }
+ async function copy(){
+   if(!list||busy||!confirmed||!selected.size||selected.size>100)return
+   setBusy(true);setError('');setResult(null)
+   try{setResult(await desktop<ImportResult>('import-notes',{account:list.account,server:list.server,notes:[...selected]}))}
+   catch(e){setError(e instanceof Error?e.message:'Import could not start.')}
+   finally{setBusy(false)}
+ }
+ async function close(){
+   if(busy)return
+   setOpen(false)
+   if(result&&result.state!=='running')await onComplete().catch(()=>{})
+ }
+ return <>
+ <button className="backend-workspace-option ds-import-button" disabled={disabled} type="button" onClick={()=>void show()}><ArrowDownToLine size={16}/> Import local notes <span className="backend-workspace-arrow">→</span></button>
+ {open&&<div className="ds-overlay" onClick={()=>void close()}><section className="ds-modal ds-import-modal" role="dialog" aria-modal="true" aria-label="Import local notes" onClick={e=>e.stopPropagation()}>
+   <button className="ds-modal-close" type="button" disabled={busy} onClick={()=>void close()} aria-label="Close import">×</button>
+   <div className="ds-settings"><div className="ds-heading"><div><h2>Bring your notes</h2><p>Copy selected notes into new server workspaces. Your local PDFs stay unchanged.</p></div></div>
+   {list&&<div className="ds-panel"><strong>Destination</strong><small className="ds-server-address">{list.server}</small><small>{list.email||'Signed-in account'}</small></div>}
+   {list&&!result&&<div className="ds-import-list">
+   {list.workspaces.filter(w=>w.notes.length>0).map(w=><section key={w.id}>
+   <label className="ds-import-workspace"><input type="checkbox" disabled={busy} checked={w.notes.every(n=>selected.has(n.id))} ref={el=>{if(el)el.indeterminate=w.notes.some(n=>selected.has(n.id))&&!w.notes.every(n=>selected.has(n.id))}} onChange={e=>toggle(w.notes.map(n=>n.id),e.target.checked)}/><strong>{w.name}</strong><small>{w.notes.length}</small></label>
+   {w.notes.map(n=><label key={n.id} className="ds-import-note"><input type="checkbox" disabled={busy} checked={selected.has(n.id)} onChange={e=>toggle([n.id],e.target.checked)}/><span>{n.title}{n.folder&&<small>{n.folder}</small>}</span></label>)}
+   </section>)}
+   {!list.workspaces.some(w=>w.notes.length)&&<p>No local notes to import.</p>}
+   </div>}
+   {list&&!result&&<><small>{selected.size} selected · maximum 100 per import. Images, videos, folders and links between selected notes are included. Edits after importing occur on the server.</small>
+   <label className="ds-remember"><input type="checkbox" checked={confirmed} disabled={busy||!selected.size} onChange={e=>setConfirmed(e.target.checked)}/> I want to upload these selected notes and their media to this account.</label>
+   <button className="primary-button" type="button" disabled={busy||!confirmed||!selected.size||selected.size>100} onClick={()=>void copy()}>{busy?'Preparing…':`Import ${selected.size} notes`}</button></>}
+   {!list&&!error&&<small>Reading local library…</small>}
+   {result&&<div className="ds-panel"><strong>{result.state==='running'?'Importing…':result.state==='complete'?'Import complete':'Import interrupted'}</strong><progress value={result.completed} max={result.total}/><small>{result.completed} of {result.total} notes copied</small>{result.workspaces.map(w=><small key={w.name}>{w.name}</small>)}{result.error&&<p className="ds-error">{result.error} Your local originals are safe. Check imported workspaces before starting another import.</p>}</div>}
+   {error&&<p role="alert" className="ds-error">{error}</p>}
+   {result&&!busy&&<button type="button" className="primary-button" onClick={()=>void close()}>Return to workspaces</button>}
+   </div>
+ </section></div>}
+ </>
 }

@@ -15,8 +15,40 @@ const proxyHeaders=['content-type','range','x-photo-owner','if-match','if-none-m
 const responseHeaders=['content-type','content-length','accept-ranges','content-range','content-disposition','etag','retry-after','last-modified']
 // Server session tokens never leave this process and never enter the backup.
 export class RemoteClient{
-  constructor(origin,fetchImpl=fetch){this.origin=originOf(origin);this.fetchImpl=fetchImpl;this.token='';this.account=null;this.epoch=0;this.pending=0}
-  reset(){this.token='';this.account=null;this.epoch++}
+  constructor(origin,fetchImpl=fetch,vault=null){
+    this.origin=originOf(origin);this.fetchImpl=fetchImpl;this.vault=vault
+    this.token=vault?.read(this.origin)||'';this.account=null;this.epoch=0;this.pending=0;this.signingIn=false
+  }
+  reset({forget=true}={}){if(forget)this.vault?.forget(this.origin);this.token='';this.account=null;this.epoch++}
+  async signIn(credentials,remember,adopt){
+    requireThat(!this.signingIn,'Sign-in is already running',409)
+    this.signingIn=true
+    // Never let a newly submitted password accidentally authenticate as the old session.
+    this.reset()
+    try{
+      if(adopt){
+        const value=await adopt(this.origin)
+        requireThat(/^[0-9a-f]{64}$/.test(value||''),'Server sign-in was cancelled',409)
+        this.token=value
+      }else{
+        const email=typeof credentials?.email==='string'?credentials.email.trim():''
+        const password=credentials?.password
+        requireThat(email.length>0&&email.length<=254&&typeof password==='string'&&password.length>0&&password.length<=128,'Enter your email and password')
+        const res=await this.request('/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password})})
+        if(!res.ok){
+          const message=res.status===401?'The server rejected this email or password. Try signing in on the server instead.':res.status===429?'Too many sign-in attempts. Wait before retrying.':res.status===403?'Server rejected the request origin.':res.status===400?'Server rejected the login data.':'The server could not complete sign-in.'
+          throw new ApiError(res.status,message+' (HTTP '+res.status+')')
+        }
+      }
+      requireThat(this.token,'Server did not issue a session cookie',502)
+      const me=await this.get('/api/auth/me')
+      requireThat(me.authenticated===true&&isId(me.userId),'Server could not verify your session',401)
+      this.account=me.userId
+      const remembered=remember===true&&this.vault?.save(this.origin,this.token)===true
+      return {authenticated:true,remembered}
+    }catch(e){this.reset();throw e}
+    finally{this.signingIn=false}
+  }
   async request(route,{method='GET',headers={},body,signal}={}){
     const url=new URL(route,this.origin)
     requireThat(url.origin===this.origin&&url.pathname.startsWith('/api/'),'Invalid server API path')
@@ -33,7 +65,7 @@ export class RemoteClient{
           else if(/^neural_session=;/.test(line))this.reset()
         }
       }
-      if(r.status===401&&url.pathname!=='/api/auth/login')this.reset()
+      if(r.status===401&&url.pathname==='/api/auth/me')this.reset()
       if(url.pathname==='/api/auth/logout'&&r.ok)this.reset()
       return r
     }finally{this.pending--}
