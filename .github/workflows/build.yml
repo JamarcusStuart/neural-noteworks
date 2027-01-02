@@ -17,3 +17,8 @@ jobs:
       - run: python3 scripts/test-config.py
       - run: bash scripts/test-sparks.sh
       - run: bash scripts/test-https.sh
+  desktop:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/desktop-preview'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/desktop.yml
