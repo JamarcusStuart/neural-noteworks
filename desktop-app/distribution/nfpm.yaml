@@ -1,0 +1,33 @@
+name: neural-noteworks
+arch: amd64
+platform: linux
+version: 0.4.0
+release: "1"
+maintainer: Neural Noteworks <JamarcusStuart@users.noreply.github.com>
+homepage: https://github.com/JamarcusStuart/neural-noteworks
+description: Local-first notes, visual knowledge graphs and optional server libraries
+license: Apache-2.0
+overrides:
+  deb:
+    depends: [libgtk-3-0 | libgtk-3-0t64, libnss3, libasound2 | libasound2t64, libxss1, libgbm1, libx11-xcb1, libsecret-1-0, xdg-utils, libdrm2, libxkbcommon0, libxshmfence1, libxtst6, libnotify4]
+  rpm:
+    depends: [gtk3, nss, alsa-lib, libXScrnSaver, mesa-libgbm, libsecret, xdg-utils, libX11-xcb, libxkbcommon, libXtst, libnotify]
+  archlinux:
+    depends: [gtk3, nss, alsa-lib, libxss, mesa, libsecret, xdg-utils, libx11, libxkbcommon, libxtst, libnotify]
+contents:
+  - src: linux
+    dst: /opt/neural-noteworks
+    type: tree
+  - src: chrome-sandbox
+    dst: /opt/neural-noteworks/chrome-sandbox
+    file_info:
+      mode: 04755
+      owner: root
+      group: root
+  - src: neural-noteworks.desktop
+    dst: /usr/share/applications/neural-noteworks.desktop
+  - src: icon.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/neural-noteworks.svg
+  - src: /opt/neural-noteworks/neural-noteworks
+    dst: /usr/bin/neural-noteworks
+    type: symlink

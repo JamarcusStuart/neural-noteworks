@@ -1,0 +1,39 @@
+name: Desktop downloads
+on:
+  push:
+    branches: [desktop-preview]
+    paths: [.github/workflows/desktop.yml, 'desktop-app/distribution/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick python3-venv rpm zstd
+      - run: bash build.sh
+        working-directory: desktop-app/distribution
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop
+          path: desktop-app/distribution/out/*
+          if-no-files-found: error
+  publish:
+    runs-on: ubuntu-24.04
+    needs: build
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop
+          path: downloads
+      - run: |
+          cd downloads
+          sha256sum -c SHA256SUMS
+          gh release create "desktop-0.4.0-$GITHUB_RUN_NUMBER" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Neural Noteworks Desktop 0.4.0 preview · build $GITHUB_RUN_NUMBER" --notes "x86-64 preview. Extract the Windows ZIP and run Neural Noteworks.exe. Linux users can install the matching DEB, RPM or Arch package. Close earlier copies first. These builds are unsigned." ./*
+        env:
+          GH_TOKEN: ${{ github.token }}
