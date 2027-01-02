@@ -1,0 +1,395 @@
+.rich-editor, .inspector-rich-content {
+  min-width: 0;
+  width: 100%;
+  color: var(--text);
+}
+
+.rich-editor {
+  --paper: var(--app-panel, var(--panel, var(--bg)));
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border-radius: 12px;
+  container-type: inline-size;
+}
+
+.rich-editor .nn-tools {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: 0 0 auto;
+  background: var(--panel-soft, var(--paper));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 2px 5px #00000008;
+  padding: 5px 7px;
+  font: 13px/1.4 system-ui, sans-serif;
+}
+
+.nn-row, .nn-row > div, .nn-tools .nn-panel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.nn-row > div {
+  max-width: 100%;
+  padding-inline: 4px;
+}
+
+.nn-row > div + div { border-inline-start: 1px solid var(--border); }
+.nn-tools :is(button, select, input) {
+  font: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text);
+  min-height: 32px;
+  padding: 0 6px;
+  margin: 0;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.nn-tools select { max-width: 124px; padding: 0 3px; }
+.nn-tools option { background: var(--paper); color: var(--text); }
+.nn-tools button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+}
+.nn-tools button svg { width: 16px; height: 16px; stroke-width: 2; }
+.nn-tools button i {
+  position: absolute;
+  bottom: 2px;
+  width: 16px;
+  height: 3px;
+  border-radius: 3px;
+}
+.nn-tools :is(button, select):enabled:hover {
+  background-color: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.nn-tools button[aria-pressed=true] {
+  color: color-mix(in srgb, var(--app-accent) 76%, var(--text));
+  background: var(--app-accent-soft);
+}
+.nn-tools :disabled { opacity: .38; cursor: default; }
+.nn-tools :focus-visible { outline: 2px solid var(--app-accent); outline-offset: -2px; }
+.nn-tools .nn-panel {
+  border-top: 1px solid var(--border);
+  padding: 7px 5px 2px;
+  gap: 6px;
+  margin-top: 5px;
+}
+.nn-panel strong { margin-right: 4px; font-weight: 500; }
+.nn-panel input[type=text] {
+  flex: 1 1 12rem;
+  min-width: 0;
+  border-color: var(--border);
+  background: var(--paper);
+  cursor: text;
+}
+.nn-panel button.nn-dot {
+  min-width: 22px;
+  min-height: 22px;
+  border: 1px solid color-mix(in srgb, var(--text) 24%, transparent);
+  border-radius: 50%;
+}
+.nn-panel .nn-dot:hover { outline: 2px solid var(--text); outline-offset: 1px; }
+.nn-panel input[type=color] { width: 34px; padding: 2px; }
+.nn-panel [role=alert] { flex-basis: 100%; }
+.nn-panel button:last-child { margin-inline-start: auto; }
+
+.rich-editor .note-page-editor {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  cursor: text;
+}
+.rich-editor .note-page-editor .tiptap {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: max(520px, 60vh);
+  padding: clamp(20px, 4cqi, 42px) max(4%, (100% - 760px) / 2) 96px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.75;
+  outline: none;
+  caret-color: var(--app-accent);
+}
+.inspector-rich-content .tiptap { min-height: 90px; font-size: 11px; line-height: 1.65; }
+:is(.note-page-editor, .inspector-rich-content) .tiptap {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+:is(.note-page-editor, .inspector-rich-content) .tiptap :is(h1,h2,h3,h4,h5,h6) {
+  color: inherit;
+  margin: 1.25em 0 .48em;
+  letter-spacing: -.02em;
+  font-weight: 650;
+  line-height: 1.28;
+}
+.tiptap.ProseMirror h1 { font-size: 2.15em; }
+.tiptap.ProseMirror h2 { font-size: 1.73em; }
+.tiptap.ProseMirror h3 { font-size: 1.42em; }
+.tiptap.ProseMirror h4 { font-size: 1.25em; }
+.tiptap.ProseMirror h5 { font-size: 1.1em; }
+.tiptap.ProseMirror h6 { font-size: 1em; }
+:is(.note-page-editor, .inspector-rich-content) .tiptap > :first-child { margin-top: 0; }
+.tiptap.ProseMirror p { margin: 0 0 .78em; }
+.tiptap.ProseMirror li p { margin: 0; }
+.tiptap.ProseMirror :is(ul,ol) { margin: .65em 0; padding-inline-start: 1.7em; }
+.tiptap.ProseMirror ul { list-style: disc; }
+.tiptap.ProseMirror ol { list-style: decimal; }
+.tiptap.ProseMirror blockquote {
+  margin: 1em 0;
+  padding: .2em 1em;
+  border-inline-start: 3px solid var(--app-accent);
+}
+.tiptap.ProseMirror blockquote > :last-child { margin-bottom: 0; }
+.tiptap.ProseMirror a.note-link {
+  color: var(--app-accent);
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
+.tiptap.ProseMirror :is(pre,code) {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  border-radius: 5px;
+  font-family: ui-monospace, monospace;
+  padding: .08em .28em;
+}
+.tiptap.ProseMirror pre { padding: 1em; white-space: pre-wrap; }
+.tiptap.ProseMirror pre code { background: transparent; padding: 0; }
+.tiptap.ProseMirror hr { border: 0; border-top: 1px solid var(--border); margin: 1.6em 0; }
+.tiptap.ProseMirror img { display: block; max-width: 100%; height: auto; margin: 1em 0; border-radius: 7px; }
+.tiptap.ProseMirror .ProseMirror-selectednode { outline: 2px solid var(--app-accent); }
+.tiptap.ProseMirror mark { border-radius: 2px; }
+@container (max-width: 580px) {
+  .rich-editor .nn-tools { position: static; padding: 4px; }
+  .nn-row > div + div { border: 0; }
+  .nn-row > div { padding: 0; }
+  .nn-tools select { max-width: 104px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nn-tools :is(button,select,input) { transition: none; }
+}
+
+/* Let the note pane own scrolling. Drag previews never animate the saved geometry. */
+.note-page .note-editor-main > .rich-editor { flex: 1 0 auto; min-height: min-content; }
+.note-editor-main { scrollbar-gutter: stable; }
+.rich-editor .nn-tools { z-index: 6; }
+.nn-tools input[hidden] { display: none; }
+.nn-tools button.nn-add-media {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  color: var(--text);
+  gap: 7px;
+  font-weight: 550;
+  background: var(--app-accent-soft);
+}
+.nn-add-media svg { color: var(--app-accent); }
+.nn-tools .nn-panel > span { min-width: 0; overflow-wrap: anywhere; }
+.nn-tools .nn-progress > span { flex: 1; }
+.nn-drop { flex: 1; border-radius: 12px; min-width: 0; }
+.nn-over { outline: 2px dashed var(--app-accent); outline-offset: -4px; background: var(--app-accent-soft); }
+.tiptap.ProseMirror .nn-media {
+  display: block;
+  width: 100%;
+  position: relative;
+  padding: 0;
+  margin: 18px 0 24px;
+  user-select: none;
+  cursor: default;
+  line-height: 0;
+  box-sizing: border-box;
+  overflow: visible;
+}
+.tiptap.ProseMirror figure.nn-media.ProseMirror-selectednode { outline: 0; }
+.nn-media-frame { position: relative; border-radius: 10px; background: var(--panel-soft); }
+.nn-media-frame > span { line-height: 1.6; padding: 8px; overflow-wrap: anywhere; }
+.tiptap.ProseMirror .nn-media-frame > :is(video,img) {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border-radius: inherit;
+  -webkit-user-drag: none;
+}
+.tiptap.ProseMirror .nn-media-frame > [hidden] { display: none; }
+.note-page-editor .nn-media-frame img { cursor: grab; }
+.nn-media.ProseMirror-selectednode .nn-media-frame,
+.nn-media:focus-within .nn-media-frame, .nn-media.nn-dragging .nn-media-frame {
+  box-shadow: 0 0 0 2px var(--app-accent), 0 5px 18px #0001;
+}
+.nn-media.nn-dragging { z-index: 5; }
+.nn-media.nn-dragging .nn-media-frame {
+  overflow-anchor: none;
+  opacity: .9;
+  cursor: grabbing;
+}
+.nn-media-frame .nn-grip {
+  touch-action: none;
+  user-select: none;
+  position: absolute;
+  z-index: 2;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  width: var(--hit);
+  height: var(--hit);
+  opacity: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  transition: opacity 100ms ease;
+}
+.nn-media-frame .nn-grip::before {
+  content: '';
+  display: block;
+  border-radius: 4px;
+  background: var(--app-accent);
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--paper);
+  box-shadow: 0 1px 5px #0005;
+}
+.nn-media-frame { --hit: 32px; --edge: calc(var(--hit) / -2); }
+.nn-media-frame .nn-nw { left: var(--edge); top: var(--edge); cursor: nwse-resize; }
+.nn-media-frame .nn-ne { right: var(--edge); top: var(--edge); cursor: nesw-resize; }
+.nn-media-frame .nn-sw { left: var(--edge); bottom: var(--edge); cursor: nesw-resize; }
+.nn-media-frame .nn-se { right: var(--edge); bottom: var(--edge); cursor: nwse-resize; }
+.nn-media-frame .nn-move {
+  left: 50%; top: var(--edge); transform: translateX(-50%);
+  width: min(54px, calc(100% - var(--hit))); cursor: grab;
+}
+.nn-media-frame .nn-move::before {
+  border-radius: 9px;
+  width: min(42px, 100%);
+  height: 18px;
+  background: radial-gradient(circle, var(--text) 1px, transparent 1.3px) center / 6px 6px var(--paper);
+  border-color: var(--paper);
+}
+.nn-media:is(.ProseMirror-selectednode,:hover,:focus-within,.nn-dragging) .nn-grip { opacity: 1; }
+.nn-grip:focus-visible { outline: 2px solid var(--app-accent); }
+.inspector-rich-content .nn-media { padding-top: 0 !important; margin: 8px 0; }
+@media (pointer: coarse) {
+  .nn-media-frame { --hit: 42px; }
+  .nn-media-frame .nn-grip { opacity: 1; }
+  .nn-tools :is(button,select) { min-height: 40px; }
+  .note-page-editor .nn-media { margin-block: 25px; }
+}
+@container (max-width: 700px) {
+  .rich-editor .nn-tools { position: sticky; }
+  .nn-tools .nn-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 2px 0; }
+  .nn-tools .nn-row > div { flex: 0 0 auto; flex-wrap: nowrap; max-width: none; }
+  .nn-tools .nn-layout { gap: 2px; }
+  .rich-editor .nn-drop .note-page-editor .tiptap { padding-inline: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nn-media .nn-grip { transition: none; }
+}
+
+.nn-toolbar-line { display: flex; align-items: flex-start; gap: 8px; }
+.nn-controls { flex: 1; min-width: 0; position: relative; }
+.nn-tools button.nn-add-media { flex: none; margin-left: auto; }
+.nn-controls .nn-row[inert] { visibility: hidden; }
+.nn-layout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.nn-layout > button { flex-shrink: 0; }
+@container (max-width: 390px) {
+  .nn-tools button.nn-add-media span { display: none; }
+}
+
+.nn-media-frame { container-type: inline-size; }
+@container (max-width: 80px) {
+  .nn-media-frame .nn-grip { --hit: 24px; }
+  .nn-media-frame .nn-grip.nn-move { top: -24px; }
+}
+/* Limit pointer capture to the visible media and its handles. */
+.tiptap.ProseMirror .nn-media { pointer-events: none; }
+.nn-media .nn-media-frame { pointer-events: auto; }
+
+/* One set of invisible float margins at the start of the editable area.
+   No reserved rows, spacer paragraphs or mutations to the note's text. */
+.note-page-editor .tiptap.ProseMirror {
+  position: relative;
+  display: flow-root;
+  isolation: isolate;
+  overflow-anchor: none;
+}
+.tiptap.ProseMirror .nn-reservations {
+  display: contents;
+  pointer-events: none;
+  user-select: none;
+}
+.tiptap.ProseMirror .nn-reservations > span {
+  padding: 0;
+  border: none;
+  margin: 0;
+  pointer-events: none;
+  font-size: 0;
+  line-height: 0;
+}
+.note-page-editor .tiptap.ProseMirror .nn-reservations ~ figure.nn-media,
+.note-page-editor .tiptap.ProseMirror .nn-reservations ~ * figure.nn-media {
+  position: static;
+  height: 0;
+  clear: none;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+}
+.note-page-editor .nn-reservations ~ figure.nn-media > .nn-media-frame,
+.note-page-editor .nn-reservations ~ * figure.nn-media > .nn-media-frame {
+  position: absolute;
+  z-index: 2;
+  pointer-events: auto;
+  margin: 0;
+}
+.note-page-editor .nn-media-frame img { touch-action: none; }
+.note-page-editor .tiptap .nn-media:is(.ProseMirror-selectednode,:focus-within,.nn-dragging) > .nn-media-frame {
+  z-index: 4;
+}
+.note-page-editor .tiptap.ProseMirror .nn-media.nn-dragging .nn-media-frame {
+  opacity: 1;
+  cursor: grabbing;
+  box-shadow: 0 0 0 2px var(--app-accent), 0 12px 30px #0003;
+}
+.note-page-editor .tiptap.ProseMirror :is(p,h1,h2,h3,h4,h5,h6) {
+  display: block;
+  overflow: visible;
+  clear: none;
+  overflow-wrap: anywhere;
+}
+.note-page-editor .tiptap.ProseMirror :is(pre,blockquote,ul,ol) {
+  display: flow-root;
+  overflow-wrap: anywhere;
+}
+.note-page-editor .tiptap.ProseMirror > img { clear: both; }
+.nn-media-hint { color: var(--muted); margin-inline: 6px 12px; white-space: nowrap; }
+@container (max-width: 620px) { .nn-media-hint { display:none; } }
+.nn-tools .nn-layout > button { white-space: nowrap; }
+.nn-tools .nn-layout > button:first-of-type {
+  background: var(--app-accent-soft);
+  font-weight: 600;
+}
+.nn-media .nn-media-frame .nn-grip { --edge: calc(var(--hit) / -2 + 4px); }
+@container (max-width: 420px) {
+  .nn-tools .nn-layout { gap: 0; }
+  .nn-tools .nn-layout button { padding-inline: 4px; font-size: 12px; }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "neural-noteworks-desktop",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Local-first Neural Noteworks desktop app",
+  "type": "module",
+  "main": "desktop/main.mjs",
+  "scripts": {
+    "build": "npm --prefix frontend ci --no-audit --no-fund && npm --prefix frontend run build",
+    "test": "node --test tests/*.test.mjs",
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.8.3"
+  },
+  "dependencies": {
+    "pdf-lib": "1.17.1"
+  }
+}

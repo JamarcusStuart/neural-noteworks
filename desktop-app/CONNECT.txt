@@ -1,0 +1,14 @@
+Neural Noteworks Desktop 0.4.0 preview
+
+Close the old app and back up Documents/noteworking before switching versions.
+Windows 11 x64: Extract All. Review Install.ps1, unblock it in Properties if marked as downloaded, and run Install.cmd. It downloads Electron from the official GitHub release, checks its digest, and installs under LocalAppData without administrator privileges. Previous program folders are kept. Remove shortcuts and the corresponding program folder to uninstall. Documents are separate.
+Arch: extract Arch.tar.gz into a fresh directory and run bash install-arch.sh with Electron installed.
+
+Server administrators: extract server.tar.gz in a private folder on the Linux host. Run bash update.sh /absolute/app /mounted/backup/directory check then repeat with deploy. Requires the deployed Google authentication update, matching manifest, a single API instance named noteworks-live-api and Docker access. Deploy pauses service during verified backup. Rollback restores prior API and files but retains the unused SQL function. The installer does not publish to GitHub. Apply the SQL separately to new database installations.
+
+Connect from Settings > Storage & sync > Server library. Enter the HTTPS origin including its port. Use Connect in your browser. Sign into your invited or linked account in the tab opened by the pairing page. Return to the pairing page, generate and copy the code, and paste into the matching desktop server within 60 seconds. Never share a pairing code. Generating another replaces the old one. Clear your clipboard afterward. The desktop session expires no later than the browser session's original expiry. Sign out of each device separately.
+
+Test a local note with a picture. From the server workspace picker choose Import local notes, check the destination account and select only the notes you want. Confirm the copy on the web. Local originals remain separate. Enable Redundant notes for local copies and verify a completed snapshot before depending on it. Local files contain readable private data. Check whether Windows syncs Documents with OneDrive.
+
+Invitation test: use a second invited Google account in a private window and check access to its own empty library. Verify an uninvited account cannot join. Existing password access is preserved. This release does not alter invitations.
+Source.zip contains the desktop source and backend addition. Run npm ci, npm test, npm run build with Node 24 for desktop development. Server tests require the existing server project.

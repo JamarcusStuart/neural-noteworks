@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Neural Noteworks
+Comment=Write notes and explore your knowledge graph
+Exec=/opt/neural-noteworks/neural-noteworks
+Icon=neural-noteworks
+Terminal=false
+Categories=Office;Education;
+StartupWMClass=neural-noteworks

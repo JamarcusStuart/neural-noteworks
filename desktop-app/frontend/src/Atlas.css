@@ -1,0 +1,28 @@
+.atlas-brand{cursor:pointer;padding:0;background:none;border:none}
+.atlas-brand[aria-pressed=true]{background:var(--app-accent-soft);border-radius:7px}
+.atlas{display:flex;flex:1;flex-direction:column;min-height:0;height:100dvh;background:var(--bg);color:var(--text);font:13px/1.45 system-ui}
+.atlas header,.atlas form,.atlas label,.atlas button{display:flex;align-items:center;gap:8px;min-width:0}
+.atlas header{padding:9px 14px;border-bottom:1px solid var(--border);background:var(--panel)}
+.atlas header strong{margin-right:auto}
+.atlas small{color:var(--muted)}
+.atlas-body{display:flex;min-height:0;flex:1}
+.atlas-map{flex:1;min-width:0;height:100%;cursor:grab;touch-action:none}
+.atlas aside{width:272px;overflow:auto;background:var(--panel);padding:16px;border-left:1px solid var(--border);scrollbar-width:thin}
+.atlas :is(button,input,select){font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:6px;padding:8px;min-width:0;overflow-wrap:anywhere}
+.atlas button{cursor:pointer;text-align:left}
+.atlas button:hover{background:var(--app-accent-soft)}
+.atlas button:disabled{opacity:.5}
+.atlas aside>button,.atlas aside>select,.atlas aside>div button{width:100%}
+.atlas input,.atlas select{flex:1;background:var(--bg);border-color:var(--border)}
+.atlas aside strong{display:block;border-top:1px solid var(--border);padding-top:16px;margin:18px 0 8px;font-weight:550}
+.atlas aside label{margin-bottom:16px}
+.atlas form button{background:var(--app-accent-soft);color:var(--app-accent)}
+.atlas button svg{flex:none;margin-left:auto}
+.atlas i{flex:none;width:8px;height:8px;border-radius:50%}
+@media(max-width:730px){.atlas-body{flex-direction:column}.atlas aside{width:auto;max-height:42%;border-top:1px solid var(--border)}.atlas header small{display:none}.atlas-map{width:100%;min-height:0}}
+.atlas-map{overflow:hidden;min-height:0}
+.atlas aside{overflow-wrap:anywhere}
+.atlas aside>div.atlas-pair{display:flex;align-items:center}
+.atlas aside>div.atlas-pair button:last-child{width:auto}
+.atlas aside button{text-align:left}
+.atlas aside button small{margin-left:auto}
