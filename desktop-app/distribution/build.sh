@@ -3,7 +3,7 @@
 set -euo pipefail
 test ! -e app && test ! -e linux || exit 1
 (cd .. && npm ci --ignore-scripts && npm test && npm run build)
-mkdir -p app/frontend out
+mkdir -p app/frontend out windows/App
 cp -a ../desktop ../package*.json ../LICENSE app/
 cp -a ../frontend/dist app/frontend/
 (cd app && npm ci --ignore-scripts --omit=dev --no-audit --no-fund)
