@@ -15,4 +15,4 @@ Local mode works without a server. For browser pairing see [Connect](../CONNECT.
 
 ## Building
 
-Use a clean desktop-preview checkout on Ubuntu 24.04 with Node 24, Python venv, ImageMagick, zip, unzip, curl, rpm and zstd. Run bash build.sh in this directory. Release assets appear in out. The desktop workflow tests the application and creates a prerelease on packaging updates.
+Use a clean desktop-preview checkout on Ubuntu 24.04 with Inkscape, Node 24, Python venv, ImageMagick, zip, unzip, curl, rpm and zstd. Run bash build.sh in this directory. Release assets appear in out. The desktop workflow tests the application and creates a prerelease on pushes to desktop-preview.

@@ -2,7 +2,6 @@ name: Desktop downloads
 on:
   push:
     branches: [desktop-preview]
-    paths: [.github/workflows/desktop.yml, 'desktop-app/distribution/**']
 permissions:
   contents: read
 jobs:
@@ -13,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: sudo apt-get update && sudo apt-get install -y imagemagick python3-venv rpm zstd
+      - run: sudo apt-get update && sudo apt-get install -y inkscape imagemagick python3-venv rpm zstd
       - run: bash build.sh
         working-directory: desktop-app/distribution
       - uses: actions/upload-artifact@v4

@@ -23,7 +23,8 @@ mv windows/App/electron.exe "windows/App/Neural Noteworks.exe"
 rm -f windows/App/resources/default_app.asar
 cp -a app windows/App/resources/app
 cp ../windows-launcher/launcher.{c,rc} .
-convert -background none -density 576 icon.svg -resize 256x256 -define icon:auto-resize=256,128,64,48,32,16 noteworks.ico
+inkscape icon.svg --export-filename=icon.png --export-width=512
+convert icon.png -define icon:auto-resize=256,128,64,48,32,16 noteworks.ico
 python3 -m venv zig
 zig/bin/pip install ziglang==0.13.0
 z="$PWD/zig/lib/$(zig/bin/python -c 'import sys;print("python%d.%d"%sys.version_info[:2])')/site-packages/ziglang/zig"
